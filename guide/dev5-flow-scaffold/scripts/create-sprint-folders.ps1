@@ -1,9 +1,11 @@
 # Tao folder ticket cho 1 sprint trong repo dev5-flow-process (GitHub API qua gh CLI).
-# Input: version id hoac version name (vd 271 hoac 260821) - resolve qua sprint_versions.md.
+# Input: version id hoac version name (vd 271 hoac 260821) - resolve THANG TU REDMINE
+# (khong doc file cache sprint_versions.md nua - luon thay version moi nhat tren Redmine).
 # Output: 1 folder/ticket dang "<version_name>/<ticket_id>/.gitkeep" (bo qua tracker Bug).
 
 param(
     [Parameter(Mandatory = $true)][string]$VersionIdOrName,
+    [string]$Project = 'drjoy_vn',
     [string]$Team = 'DEV05',
     [int]$TeamFieldId = 86,
     [int]$ProdReleaseFieldId = 131,
@@ -16,22 +18,20 @@ param(
 . "$PSScriptRoot\lib\dev5-flow-git.ps1"
 
 function Resolve-Version {
-    param([string]$VersionInput, [hashtable]$Config)
-    $path = Join-Path $Config.kit_root 'data\sprint_versions.md'
-    foreach ($line in Get-Content $path -Encoding UTF8) {
-        if ($line -match '^\|\s*(\d+)\s*\|\s*(\S+)\s*\|') {
-            $id = $Matches[1]; $name = $Matches[2]
-            if ($id -eq $VersionInput -or $name -eq $VersionInput) {
-                return [PSCustomObject]@{ Id = [int]$id; Name = $name }
-            }
-        }
+    param([string]$VersionInput, [hashtable]$Config, [hashtable]$Headers, [string]$Project)
+    if ($VersionInput -match '^\d+$') {
+        $v = (Invoke-RedmineGet -Config $Config -Headers $Headers -Path "/versions/$VersionInput.json").version
+        if ($v) { return [PSCustomObject]@{ Id = [int]$v.id; Name = $v.name } }
     }
-    throw "Khong tim thay version '$VersionInput' trong sprint_versions.md - kiem tra lai id/name hoac refresh file snapshot."
+    $all = (Invoke-RedmineGet -Config $Config -Headers $Headers -Path "/projects/$Project/versions.json").versions
+    $match = $all | Where-Object { "$($_.id)" -eq $VersionInput -or $_.name -eq $VersionInput } | Select-Object -First 1
+    if ($match) { return [PSCustomObject]@{ Id = [int]$match.id; Name = $match.name } }
+    throw "Khong tim thay version '$VersionInput' tren Redmine (project $Project) - kiem tra lai id/name."
 }
 
 $cfg = Get-RedmineKitConfig
 $headers = Get-RedmineHeaders -Config $cfg
-$version = Resolve-Version -VersionInput $VersionIdOrName -Config $cfg
+$version = Resolve-Version -VersionInput $VersionIdOrName -Config $cfg -Headers $headers -Project $Project
 
 Write-Host "Sprint: $($version.Name) (version id $($version.Id)) -> repo $Owner/$Repo -> team loc: $Team (custom field $TeamFieldId)"
 
