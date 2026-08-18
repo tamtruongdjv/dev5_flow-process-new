@@ -14,13 +14,9 @@ param(
 . "$PSScriptRoot\lib\dev5-flow-git.ps1"
 
 function Resolve-VersionNameById {
-    param([hashtable]$Config, [int]$VersionId)
-    $path = Join-Path $Config.kit_root 'data\sprint_versions.md'
-    foreach ($line in Get-Content $path -Encoding UTF8) {
-        if ($line -match '^\|\s*(\d+)\s*\|\s*(\S+)\s*\|') {
-            if ([int]$Matches[1] -eq $VersionId) { return $Matches[2] }
-        }
-    }
+    param([hashtable]$Config, [hashtable]$Headers, [int]$VersionId)
+    $v = (Invoke-RedmineGet -Config $Config -Headers $Headers -Path "/versions/$VersionId.json").version
+    if ($v) { return $v.name }
     return $null
 }
 
@@ -42,9 +38,9 @@ if (-not $issue.fixed_version) {
 }
 
 $versionId = $issue.fixed_version.id
-$versionName = Resolve-VersionNameById -Config $cfg -VersionId $versionId
+$versionName = Resolve-VersionNameById -Config $cfg -Headers $headers -VersionId $versionId
 if (-not $versionName) {
-    Write-Host "Ticket #$TicketId thuoc version id $versionId nhung khong tim thay name trong sprint_versions.md (co the snapshot cu) - can confirm thu cong."
+    Write-Host "Ticket #$TicketId thuoc version id $versionId nhung khong tra duoc tu Redmine - can confirm thu cong."
     return
 }
 
