@@ -15,6 +15,7 @@ của bạn cho từng giai đoạn.
 guide/                        ← thư mục này — hướng dẫn + skill dùng chung
   CLAUDE.md                   ← chính là file bạn đang đọc
   dev5-flow-scaffold/         ← skill dùng chung để ghi file vào đúng folder
+  dev5-flow-report/           ← skill đọc trạng thái BA/Dev/Test + bug env, xuất báo cáo
 ```
 
 Folder ticket được scaffold sẵn từ đầu sprint (root ticket, team Dev05, Prod Release = yes).
@@ -27,7 +28,10 @@ Nếu ticket của bạn chưa có folder, báo lại người quản lý sprint
 2. Clone repo này về máy (hoặc chỉ cần biết `gh api` thao tác thẳng qua mạng — không bắt buộc
    phải giữ bản clone local để script hoạt động).
 3. Copy folder `guide/dev5-flow-scaffold/` vào `~/.claude/skills/dev5-flow-scaffold/` trên máy bạn
-   (thư mục skill của Claude Code là cục bộ từng máy, không tự đồng bộ).
+   (thư mục skill của Claude Code là cục bộ từng máy, không tự đồng bộ). Nếu cũng muốn xem
+   báo cáo tiến độ (xem mục 5), copy thêm `guide/dev5-flow-report/` vào
+   `~/.claude/skills/dev5-flow-report/` — skill đó dot-source thẳng lib của scaffold nên cần
+   có cả 2 folder trên máy bạn.
 
 ## 3. Cách skill riêng của bạn ghi output vào đúng folder
 
@@ -62,3 +66,11 @@ mất nội dung người khác vừa cập nhật), rồi `gh api PUT` thẳng 
   xem `dev5-flow-scaffold/CLAUDE.md`) — hoặc báo người quản lý sprint tạo giúp.
 - Chi tiết đầy đủ về script/lib: xem `dev5-flow-scaffold/SKILL.md` và `dev5-flow-scaffold/CLAUDE.md`
   trong cùng thư mục `guide/`.
+
+## 5. Xem báo cáo tiến độ (đọc, không ghi)
+
+Skill `dev5-flow-report/` (cùng thư mục `guide/`) đọc trạng thái BA/Dev/Test của ticket
+trong repo này (file nào đã có bên cạnh `.gitkeep`), đối chiếu Redmine, và tổng hợp thêm số
+liệu bug môi trường test (BugFruit/BugDev/BugStg) kèm cảnh báo bug quá hạn xử lý. Không ghi
+gì vào repo — chỉ đọc. Xem `dev5-flow-report/SKILL.md` để biết cách chạy theo sprint hoặc
+theo 1 ticket.
