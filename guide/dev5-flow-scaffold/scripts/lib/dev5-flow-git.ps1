@@ -1,6 +1,22 @@
 # Shared helpers to read/write files in repo dr-joy/dev5-flow-process via `gh api`.
-# Dung chung cho scaffold script (dev5-flow-scaffold) va moi skill BA/Dev/Test ghi output
-# (requirements.md / investigation.md / testcases.md...) - khong dung git clone, chi gh CLI.
+# Dung chung cho scaffold script (dev5-flow-scaffold), skill BA/Dev/Test ghi output
+# (requirements.md / investigation.md / testcases.md...), va skill doc bao cao
+# (dev5-flow-report) - khong dung git clone, chi gh CLI.
+
+function Get-Dev5GhFolderChildren {
+    # Liet ke truc tiep con cua 1 thu muc (khong de quy) qua GitHub contents API.
+    # Tra ve mang [] rong neu path khong ton tai hoac khong phai thu muc.
+    param(
+        [Parameter(Mandatory = $true)][string]$Owner,
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+    $json = gh api "repos/$Owner/$Repo/contents/$Path" 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $json) { return @() }
+    $items = $json | ConvertFrom-Json
+    if ($items -isnot [array]) { return @() }
+    return $items
+}
 
 function Find-Dev5TicketFolder {
     param(
