@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "purpose": "Bảng 31 category cố định của sheet Điều kiện chung (JP gốc: 全体条件). Category KHÔNG đổi theo bệnh viện — chỉ nội dung câu trả lời (cột D) khác nhau. zentai-jouken.md giải thích ngữ cảnh/ghi chú riêng cho từng category, KHÔNG lặp lại bảng — sửa category ở đây."
+  },
+  "categories": [
+    {"num": 1, "jp": "対象施設名", "vn": "Tên bệnh viện"},
+    {"num": 2, "jp": "帳票オプション", "vn": "WorkReportExcel", "note": "Viết liền không space. Nội dung câu trả lời có thể cần Q&A ticket, không tự suy ra từ 全体条件 gớc nếu thiếu dữ kiện."},
+    {"num": 3, "jp": "勤務パターン", "vn": "Work pattern"},
+    {"num": 4, "jp": "雇用形態", "vn": "Workform", "note": "Giá trị: giữ JP + gloss theo entry category='workform' cố định ở rules/vocabulary.json (常勤(Fulltime), 常勤（派遣）(Fulltime Dispatch), 非常勤 (Parttime General)...) — KHÔNG dùng gloss cũ có gạch ngang 'Full-time'/'Part-time' nữa. Bảng gloss này áp dụng luôn cho MỌI sheet khác có nhắc Workform trong cùng file (Hạng mục tính lương, Bảng pattern), không chỉ category #4 này."},
+    {"num": 5, "jp": "職業", "vn": "Jobtype", "note": "Chỉ để JP, không thêm gloss VN."},
+    {"num": 6, "jp": "役職有無での条件分岐", "vn": "Chia điều kiện theo flag chức vụ"},
+    {"num": 7, "jp": "該当なし（対象外）の項目", "vn": "Cột không thuộc đối tượng count"},
+    {"num": 8, "jp": "対象項目の最小値", "vn": "Cột thuộc đối tượng count nhưng không có data"},
+    {"num": 9, "jp": "所定時間（何時間から割増するかの基本の考え）", "vn": "Giờ sở định"},
+    {"num": 10, "jp": "控除時間", "vn": "Giờ khấu trừ"},
+    {"num": 11, "jp": "無給休暇・有給休暇の定義と扱い", "vn": "Nghỉ có lương, không lương"},
+    {"num": 12, "jp": "深夜時間", "vn": "Giờ đêm"},
+    {"num": 13, "jp": "休憩時間自動差引", "vn": "Trừ giờ nghỉ tự động"},
+    {"num": 14, "jp": "勤務区分毎の割増", "vn": "Count xx/100"},
+    {"num": 15, "jp": "60時間超えの計算対象", "vn": "Mốc 60h"},
+    {"num": 16, "jp": "1週間の起算日", "vn": "Ngày bắt đầu tuần"},
+    {"num": 17, "jp": "日跨ぎ時の計上日", "vn": "Count khi xuyên ngày"},
+    {"num": 18, "jp": "月跨ぎ時の計上日", "vn": "Count khi xuyên tháng"},
+    {"num": 19, "jp": "週残業", "vn": "OT tuần"},
+    {"num": 20, "jp": "月残業", "vn": "OT tháng"},
+    {"num": 21, "jp": "24時以降開始の勤務", "vn": "Plan bắt đầu từ sau 24h"},
+    {"num": 22, "jp": "手当（回数）の対象データ", "vn": "Các cột count phụ cấp (số lần)"},
+    {"num": 23, "jp": "祝日の考え", "vn": "Ngày lễ"},
+    {"num": 24, "jp": "時間項目の表記方法", "vn": "Format hiển thị cột count giờ"},
+    {"num": 25, "jp": "月度の端数処理", "vn": "Làm tròn theo tháng"},
+    {"num": 26, "jp": "所属名", "vn": "Phòng ban"},
+    {"num": 27, "jp": "コード指定条件", "vn": "Điều kiện chỉ định code"},
+    {"num": 28, "jp": "ユーザーの並び順", "vn": "Thứ tự hiển thị user"},
+    {"num": 29, "jp": "出力フォーマット数・名称・対象", "vn": "Số lượng, tên, đối tượng template", "note": "Nội dung câu trả lời (tên template thật, ví dụ 給与連携（常勤）) GIỮ NGUYÊN JP, KHÔNG dịch sang câu tiếng Việt — đây là tên file/tên template thật hệ thống dùng, không phải mô tả nghiệp vụ."},
+    {"num": 30, "jp": "出力項目の説明文", "vn": "Description AT0060"},
+    {"num": 31, "jp": "参考資料（給与規定・サンプルデータなど）", "vn": "Tài liệu tham khảo"}
+  ]
+}

@@ -1,0 +1,486 @@
+{
+  "_meta": {
+    "purpose": "Nguồn sự thật DUY NHẤT cho TOÀN BỘ từ vựng AT0060 — gộp chung 2 việc trước đây tách 2 file riêng (vocab_fixes.json + workform_gloss.json) vì cả hai đều là 'từ vựng cần kiểm khi dịch', chỉ khác THỜI ĐIỂM dùng: 1 entry có thể (a) dùng để TRA CỨU khi dịch lần đầu (field `jp` — gặp token JP này thì dùng đúng `good`) và/hoặc (b) dùng để DÒ LỖI sau khi dịch xong (field `bad_regex` — nếu bản dịch chứa pattern này là sai). 2 việc không loại trừ nhau: 1 khái niệm từ vựng (ví dụ Workform) vừa cần tra đúng lúc dịch, vừa cần dò xem có sót bản cũ không — gộp vào 1 entry/nhóm category để không phải mở 2 file mới thấy đủ.",
+    "how_to_add": "Thêm 1 object vào 'entries'. Bắt buộc: 'id' (slug), 'category' (xem danh sách category dưới), 'good' (giá trị ĐÚNG cần dùng). Tuỳ chọn: 'jp' (token JP gốc — điền khi entry này dùng để TRA CỨU lúc dịch, ví dụ giá trị Workform/daytype cụ thể); 'bad_regex' (Python regex — điền khi entry này dùng để DÒ LỖI sau khi dịch, không cần escape thêm ngoài chuẩn regex); 'auto_fixable' (chỉ true khi bad_regex khớp ĐÚNG 1 chuỗi cố định, không dùng cho regex có nhiều biến thể/nhóm bắt). Entry chỉ có 'jp'+'good' (không có 'bad_regex') là entry TRA CỨU THUẦN — validator sẽ không tự dò được lỗi loại này, PHẢI tra đúng lúc dịch (đọc trực tiếp file này ở bước 3d của SKILL.md, không đợi review).",
+    "categories": [
+      "ot-code",
+      "wtt",
+      "daytype",
+      "workform",
+      "estimate",
+      "band-label",
+      "capitalization",
+      "hyperlink",
+      "category-name",
+      "diacritics",
+      "style",
+      "format",
+      "general"
+    ]
+  },
+  "entries": [
+    {
+      "id": "ot-code-format",
+      "category": "ot-code",
+      "bad_regex": "\\bxxx/100\\b",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Mã hệ số OT phải là xx/100, không phải xxx/100 (không đổi mã cụ thể như 125/100)."
+    },
+    {
+      "id": "de-trong",
+      "category": "general",
+      "bad_regex": "(?i)để trống",
+      "good": "Blank",
+      "auto_fixable": false,
+      "note": "空欄/空白/（空白） -> 'Blank', không dịch '(Để trống)'."
+    },
+    {
+      "id": "ma-so-quote",
+      "category": "general",
+      "bad_regex": "[Mm]ã\\s*[\"“]\\d",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'mã \"N\"' -> 'code \"N\"' theo rule Mã->code."
+    },
+    {
+      "id": "du-kien",
+      "category": "general",
+      "bad_regex": "dự kiến",
+      "good": "plan",
+      "auto_fixable": false,
+      "note": "予定 không dịch 'dự kiến', dùng 'Plan'/'plan'."
+    },
+    {
+      "id": "thuc-te-checkin",
+      "category": "general",
+      "bad_regex": "thực tế check-in",
+      "good": "actual",
+      "auto_fixable": true,
+      "note": "実績 không dịch 'thực tế check-in', dùng 'Actual'/'actual'."
+    },
+    {
+      "id": "wtt-code-jp-sot",
+      "category": "wtt",
+      "bad_regex": "\\u52e4\\u52d9\\u7a2e\\u985e\\u30b3\\u30fc\\u30c9|(?<![A-Za-z])WKTT code",
+      "good": "WTT code",
+      "auto_fixable": true,
+      "note": "勤務種類コード -> 'WTT code' (KHÔNG phải 'mã vụ việc'). Lưu ý: giá trị đúng là WTT, KHÔNG phải 'WKTT' — ở Ticket #4 vòng 2 BA từng gõ nhầm thành 'WKTT code' trong 1 lần phản hồi (typo), agent đã tin theo và đổi sai cả sheet + rule; BA đã xác nhắn lại ở vòng 3 là 'WTT' mới đúng như các lần review trước đây. Xem changelog.md 'Ticket #4 vòng 3' — bài học: 1 correction chỉ từ 1 câu chạt ngắn của BA (không kèm giới thiệu lại cả spec mẫu) vẫn nên đặt ở mằc đị tin thấp hơn định nghĩa đã ịn định nhiều lần trước đó, đặc biệt với mã/tên viết tắt dễ gõ nhầm."
+    },
+    {
+      "id": "ake-sot",
+      "category": "daytype",
+      "jp": "明け",
+      "bad_regex": "働?明け(?!\\))",
+      "good": "open",
+      "auto_fixable": false,
+      "note": "明け là daytype OPEN, dịch 'open', không diễn giải thêm."
+    },
+    {
+      "id": "staff-typo",
+      "category": "format",
+      "bad_regex": "スタフフ情報",
+      "good": "スタッフ情報",
+      "auto_fixable": true,
+      "note": "Typo cột 単位: thiếu っ, lặp フ."
+    },
+    {
+      "id": "holiday-long",
+      "category": "daytype",
+      "bad_regex": "office holiday|legal holiday",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dùng dạng ngắn 'office'/'legal', không viết dài 'office holiday'/'legal holiday'."
+    },
+    {
+      "id": "co-san-khong",
+      "category": "estimate",
+      "bad_regex": "Có sẵn \\(không\\)",
+      "good": "Có sẵn",
+      "auto_fixable": true,
+      "note": "既存（無） dịch là 'Có sẵn', không thêm '(không)'."
+    },
+    {
+      "id": "chuc-danh-quan-ly",
+      "category": "general",
+      "bad_regex": "chức danh quản lý|cờ chức danh",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Đối tượng có điều kiện chức vụ -> 'Flag chức vụ ON' (có chức danh) / 'Flag chức vụ OFF' (không có), không dùng cách diễn đạt khác."
+    },
+    {
+      "id": "khap-gio",
+      "category": "wtt",
+      "bad_regex": "khắp giờ|khắp thời gian",
+      "good": null,
+      "auto_fixable": false,
+      "note": "時間帯(所定時間に含む) -> 'inside' (ngắn gọn: 'WTT inside'); 含まない -> 'outside' ('WTT outside')."
+    },
+    {
+      "id": "gio-lam-quy-dinh",
+      "category": "general",
+      "bad_regex": "giờ làm quy định",
+      "good": "Plan",
+      "auto_fixable": true,
+      "note": "'giờ làm quy định'/'kế hoạch' -> 'Plan'."
+    },
+    {
+      "id": "khong-thuoc-doi-tuong-tang-he-so",
+      "category": "general",
+      "bad_regex": "không thuộc đối tượng tăng hệ số khi vượt 60h",
+      "good": "không thuộc đối tượng count mốc 60h",
+      "auto_fixable": true,
+      "note": "Chuẩn hoá câu loại trừ mốc 60h."
+    },
+    {
+      "id": "cross-ref-dieu-kien-chung",
+      "category": "style",
+      "bad_regex": "Chi tiết.{0,20}(xem (Điều kiện chung|Bảng pattern)|xem category)",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Style Nội dung export ① viết gộp 1 câu, KHÔNG cross-ref sang sheet khác — xoá dòng ※ này, gộp điều kiện vào câu chính."
+    },
+    {
+      "id": "encoding-corruption",
+      "category": "diacritics",
+      "bad_regex": "Chự |giờa |GiỎǹng|giỎǹng",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dấu tiếng Việt bị lỗi encoding (Chự/giờa/GiỞng...) — kiểm tra lại toàn bộ dấu trong ô, khả năng lỗi khi ghi giá trị. Xem thêm scripts/diacritics_check.py cho lớp kiểm tổng quát hơn (không chỉ whitelist này)."
+    },
+    {
+      "id": "work-report-excel-name",
+      "category": "category-name",
+      "bad_regex": "Work Report Excel",
+      "good": "WorkReportExcel",
+      "auto_fixable": true,
+      "note": "Tên category #2 viết liền, không space."
+    },
+    {
+      "id": "sonota-khac",
+      "category": "general",
+      "bad_regex": "Part-time,\\s*[Kk]hác",
+      "good": "Part-time, Other",
+      "auto_fixable": true,
+      "note": "その他 (nghĩa 'loại khác') dịch là 'Other', không phải 'khác'/'Khác' — không áp dụng cho giá trị cột 単位 (vẫn giữ JP) hay cụm 'Full-time đại học'."
+    },
+    {
+      "id": "gio-tang-ca",
+      "category": "general",
+      "bad_regex": "Giờ tăng ca",
+      "good": "OT",
+      "auto_fixable": true,
+      "note": "'Giờ tăng ca' -> 'OT' (đặc biệt trong Bảng pattern)."
+    },
+    {
+      "id": "wtt-dang-khung-gio",
+      "category": "wtt",
+      "bad_regex": "WTT dạng khung giờ",
+      "good": "WTT inside",
+      "auto_fixable": false,
+      "note": "'WTT dạng khung giờ (inside)' quá dài -> chỉ 'WTT inside' (tương tự 'WTT outside')."
+    },
+    {
+      "id": "tat-ca-staff",
+      "category": "general",
+      "bad_regex": "Tất cả staff",
+      "good": "All users",
+      "auto_fixable": true,
+      "note": "全スタッフ dịch là 'All users' (viết hoa chứ A đầu), không dịch 'Tất cả staff'."
+    },
+    {
+      "id": "all-users-lowercase",
+      "category": "capitalization",
+      "bad_regex": "(?<![A-Za-z])all users\\b",
+      "good": "All users",
+      "auto_fixable": true,
+      "note": "'all users' phải viết hoa chứ A đầu câu -> 'All users'."
+    },
+    {
+      "id": "estimate-legend-leak",
+      "category": "estimate",
+      "bad_regex": "Mới \\(khó\\): Xử lý mới \\(khó\\)",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dòng legend cột Estimate (dòng 2 header) phải để TRỐNG, không dịch/copy vào bất kỳ cell nào — nếu thấy câu này trong dump nghĩa là đã dịch nhầm vào ô legend hoặc dán nhầm vào cell khác."
+    },
+    {
+      "id": "workform-nashi",
+      "category": "workform",
+      "jp": "なし",
+      "good": "なし (Nashi)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: giá trị Workform 'なし' -> gloss cố định 'なし (Nashi)'."
+    },
+    {
+      "id": "workform-joukin",
+      "category": "workform",
+      "jp": "常勤",
+      "good": "常勤(Fulltime)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: giá trị Workform '常勤' -> gloss cố định '常勤(Fulltime)' (không gạch ngang, không space trước ngoặc)."
+    },
+    {
+      "id": "workform-joukin-haken",
+      "category": "workform",
+      "jp": "常勤（派遣）",
+      "good": "常勤（派遣）(Fulltime Dispatch)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: '常勤（派遣）' -> '常勤（派遣）(Fulltime Dispatch)'. JP gốc có thể dùng dấu ngoặc nửa-width '(派遣)' thay vì đầy-width — giữ đúng độ rộng dấu ngoặc như spec gốc, chỉ áp gloss theo đúng token."
+    },
+    {
+      "id": "workform-hijoukin",
+      "category": "workform",
+      "jp": "非常勤",
+      "good": "非常勤 (Parttime General)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: '非常勤' -> '非常勤 (Parttime General)' (có space trước ngoặc, khác 常勤)."
+    },
+    {
+      "id": "workform-hijoukin-part",
+      "category": "workform",
+      "jp": "非常勤（パート）",
+      "good": "非常勤（パート）(Parttime)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: '非常勤（パート）' -> '非常勤（パート）(Parttime)'."
+    },
+    {
+      "id": "workform-hijoukin-arbeit",
+      "category": "workform",
+      "jp": "非常勤（アルバイト）",
+      "good": "非常勤（アルバイト）(Parttime Job)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: '非常勤（アルバイト）' -> '非常勤（アルバイト）(Parttime Job)'."
+    },
+    {
+      "id": "workform-sonota",
+      "category": "workform",
+      "jp": "その他",
+      "good": "その他 (Other)",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "Tra cứu khi dịch: 'その他' (khi là giá trị Workform) -> 'その他 (Other)'."
+    },
+    {
+      "id": "old-workform-gloss-fulltime",
+      "category": "workform",
+      "bad_regex": "(?i)Full-time",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dò lỗi: gloss Workform cũ có gạch ngang đã lỗi thời — dùng đúng entry 'workform-*' ở trên (常勤(Fulltime), 常勤（派遣）(Fulltime Dispatch)...). Áp dụng ở MỌI sheet (Điều kiện chung, Hạng mục tính lương, Bảng pattern), không chỉ Điều kiện chung."
+    },
+    {
+      "id": "old-workform-gloss-parttime",
+      "category": "workform",
+      "bad_regex": "(?i)Part-time",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dò lỗi: gloss Workform cũ có gạch ngang đã lỗi thời — dùng đúng entry 'workform-*' ở trên (非常勤 (Parttime General), 非常勤（パート）(Parttime), 非常勤（アルバイト）(Parttime Job)...). Áp dụng ở MỌI sheet."
+    },
+    {
+      "id": "old-workform-gloss-code-style",
+      "category": "workform",
+      "bad_regex": "\\b(FULL_TIME|PART_TIME_GENERAL|PART_TIME|FULLTIME|PARTTIME)\\b",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Dò lỗi: gloss Workform kiểu code hệ thống viết hoa (rule cũ nhất, đã override 2 lần) — không dùng nữa, dùng đúng entry 'workform-*' ở trên."
+    },
+    {
+      "id": "ngoai-dem-leftover",
+      "category": "band-label",
+      "bad_regex": "(?i)ngo\\u00e0i (gi\\u1edd )?(ban )?\\u0111\\u00eam",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'ngoài đêm'/'ngoài giờ đêm'/'ngoài giờ ban đêm' đều là band label cũ CHƯA GHÉP ĐÚNG — khái niệm 'ngoài đêm' đã có gloss cố định 'ban ngày'/'Ban ngày', PHẢI dùng thẳng gloss đó. Ví dụ SAI thật gặp ở Ticket #4 vòng 2: viết 'OT ngoài giờ ban đêm' thay vì phải là 'giờ OT ban ngày' (đổi cả thứ tự: 'giờ OT' đẹng trước band label). Áp dụng ở MỌI sheet có nhắc khung giờ."
+    },
+    {
+      "id": "dem-band-label-leftover",
+      "category": "band-label",
+      "bad_regex": "(?<!an )(?<!ực )[Đđ]êm",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'đêm'/'Đêm' khi là band label khung giờ (không phải cụm 'ban đêm' đã đúng, và không phải tên ca trực 'trực đêm') phải đổi thành 'ban đêm'/'Ban đêm'. Áp dụng ở MỌI sheet, không chỉ Điều kiện chung. Nếu match là 1 phần của 'trực đêm' (tên ca trực, không phải band label) thì bỏ qua, giữ nguyên. NGOẠI LỆ đã biết: tên category #12 cố định trong categories.json là 'Giờ đêm' (tên category, không phải band label nội dung) — giữ nguyên KHÔNG đổi, chỉ đổi phần nội dung câu trả lời bên trong category đó."
+    },
+    {
+      "id": "hyperlink-label-old",
+      "category": "hyperlink",
+      "bad_regex": "Mở spec JP gốc",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Label nút HYPERLINK ở Summary!B1 phải là ĐÚNG TÊN FILE/tên spreadsheet JP gốc (lấy title thật của spec JP gốc đang dịch), không dùng caption chung '📄 Mở spec JP gốc' nữa."
+    },
+    {
+      "id": "xuat-export",
+      "category": "style",
+      "jp": "出力",
+      "good": "Export",
+      "bad_regex": "(?<![A-Za-z])[Xx]uất(?![a-zà-ỹ])",
+      "auto_fixable": false,
+      "note": "出力 (xuất dữ liệu/output) -> 'Export' (tiếng Anh), KHÔNG dịch 'Xuất'/'xuất' — BA chỉ ra lỗi này ở Ticket #4 vòng 2 (đã viết 'Xuất 0', 'Chỉ xuất tầng cuối cùng...'). Áp dụng mọi nơi nhắc khái niệm output/export dữ liệu."
+    },
+    {
+      "id": "plan-capitalization",
+      "category": "capitalization",
+      "bad_regex": "(?<=[a-zà-ỹ0-9] )Plan\\b",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'Plan' viết hoa CHỈ khi đứng đầu câu/đầu ý (sau '.', xuống dòng, hoặc đầu cell) — nếu nằm GIỮA câu thì viết thường 'plan'. Lỗi thật gặp ở Ticket #4 vòng 2: viết 'theo giờ Plan riêng' giữa câu (phải là 'theo giờ plan riêng')."
+    },
+    {
+      "id": "daytype-capitalization",
+      "category": "capitalization",
+      "bad_regex": "(?<=[a-zà-ỹ0-9] )Daytype\\b",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'Daytype' viết hoa CHỈ khi đứng đầu câu/đầu ý — nếu nằm GIỮA câu thì viết thường 'daytype'. Lỗi thật gặp ở Ticket #4 vòng 2 (viết 'của Daytype working, Daytype open' giữa câu)."
+    },
+    {
+      "id": "ot-band-word-order",
+      "category": "style",
+      "bad_regex": "OT giờ (ban đêm|ban ngày)",
+      "good": null,
+      "auto_fixable": false,
+      "note": "Thứ tự đúng là '{band label} OT' hay 'giờ OT {band label}' — cụ thể: 'OT giờ ban đêm' SAI, phải viết 'giờ OT ban đêm'. Lỗi thật gặp ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "count-ve-ngay-1",
+      "category": "style",
+      "bad_regex": "Tính hết vào ngày bắt đầu",
+      "good": "Count về ngày 1",
+      "auto_fixable": true,
+      "note": "Category 'Count khi xuyên ngày' khi trả lời là kiểu 入り日区切り (không tách sang ngày kế, tính hết về ngày mở ca) -> câu chuẩn cố định 'Count về ngày 1' (đã có trong spec mẫu trước) — KHÔNG tự diễn giải lại thành câu khác. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "count-ve-thang-truoc",
+      "category": "style",
+      "bad_regex": "Tính hết vào tháng bắt đầu",
+      "good": "Count về tháng trước",
+      "auto_fixable": true,
+      "note": "Category 'Count khi xuyên tháng' khi trả lời là kiểu 入り日区切り (không tách sang tháng kế, tính hết về tháng mở ca) -> câu chuẩn cố định 'Count về tháng trước' (đã có trong spec mẫu trước) — KHÔNG tự diễn giải lại thành câu khác. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "lao-dong-di-lam",
+      "category": "general",
+      "bad_regex": "lao động",
+      "good": "đi làm",
+      "auto_fixable": true,
+      "note": "'lao động' (khi nói về việc tính là có đi làm/không đi làm, ví dụ 労働とみなす/みなさない) -> dịch 'đi làm', không dùng 'lao động'. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "ngay-cong-ngay-di-lam",
+      "category": "general",
+      "bad_regex": "ngày công",
+      "good": "ngày đi làm",
+      "auto_fixable": true,
+      "note": "'ngày công' (勤務日数) -> dịch 'ngày đi làm', không dùng 'ngày công'. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "nhan-vien-user",
+      "category": "general",
+      "bad_regex": "nhân viên",
+      "good": "User",
+      "auto_fixable": false,
+      "note": "Khi nhắc chung đến 'người/nhân viên' theo nghĩa user hệ thống (không phải tên field cụ thể như 職員コード) -> dịch 'User' (viết hoa), không dùng 'nhân viên'/'người'. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "ma-100-drop-ma",
+      "category": "general",
+      "bad_regex": "mã\\s+(?=\\d{2,3}/100)",
+      "good": "",
+      "auto_fixable": true,
+      "note": "Khi nhắc mã hệ số OT dạng 'mã 100/100' -> BỎ chữ 'mã', chỉ còn '100/100'. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "employee-code-field",
+      "category": "general",
+      "jp": "職員コード",
+      "good": "Employee code",
+      "bad_regex": "職員コード",
+      "auto_fixable": true,
+      "note": "Field 職員コード là NGOẠI LỆ của rule 'giữ nguyên tên field hệ thống JP' — field này phải dịch thành 'Employee code' (tiếng Anh), không giữ JP. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "full-width-space-name",
+      "category": "general",
+      "jp": "全角スペース",
+      "good": "khoảng trắng full-width",
+      "bad_regex": "dấu cách rộng",
+      "auto_fixable": false,
+      "note": "全角スペース (khoảng trắng giữa họ và tên) -> dịch 'khoảng trắng full-width', KHÔNG dùng 'dấu cách rộng' (mơ hồ). Có 3 loại đã gặp trong spec mẫu: full-width (全角), half-width (半角), half-size (半角相当) — luôn ghi rõ loại nào, không diễn giải chung. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "half-width-space-name",
+      "category": "general",
+      "jp": "半角スペース",
+      "good": "khoảng trắng half-width",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "半角スペース -> 'khoảng trắng half-width'. Đi cùng full-width-space-name/half-size-space-name để phân biệt 3 loại khoảng trắng chuẩn trong spec."
+    },
+    {
+      "id": "half-size-space-name",
+      "category": "general",
+      "jp": "半角相当",
+      "good": "khoảng trắng half-size",
+      "bad_regex": null,
+      "auto_fixable": false,
+      "note": "半角相当 -> 'khoảng trắng half-size'. Đi cùng full-width-space-name/half-width-space-name để phân biệt 3 loại khoảng trắng chuẩn trong spec."
+    },
+    {
+      "id": "checkin-log-1-phut",
+      "category": "style",
+      "bad_regex": "có ít nhất 1 phút thực tế \\(actual\\) đi làm",
+      "good": "có check-in log từ 1 phút trở lên",
+      "auto_fixable": true,
+      "note": "実績が1分でもある -> câu chuẩn cố định 'có check-in log từ 1 phút trở lên' (đã có trong spec mẫu trước), KHÔNG tự diễn giải lại thành 'có ít nhất 1 phút thực tế (actual) đi làm'. BA chỉ ra ở Ticket #4 vòng 2."
+    },
+    {
+      "id": "ishi-igai-ngoai-ishi",
+      "category": "general",
+      "jp": "医師以外",
+      "good": "ngoài 医師",
+      "bad_regex": "医師以外",
+      "auto_fixable": true,
+      "note": "医師以外 (không phải bác sĩ) -> dịch 'ngoài 医師' (giữ 医師 nguyên JP theo rule jobtype, thêm 'ngoài' phía trước), KHÔNG giữ nguyên cả cụm JP '医師以外'. BA chỉ ra ở Ticket #4 vòng 3."
+    },
+    {
+      "id": "em-dash-not-used",
+      "category": "style",
+      "bad_regex": "—",
+      "good": null,
+      "auto_fixable": false,
+      "note": "KHÔNG dùng dấu gạch ngang dài '—' (em dash) trong nội dung dịch VN — thay bằng dấu phẩy ',' hoặc tách câu bằng dấu '.', tuỳ ngữ cảnh (không có 1 quy tắc thay thế cố định, cần đọc câu để chọn dấu phù hợp). BA chỉ ra ở Ticket #4 vòng 3."
+    },
+    {
+      "id": "user-capitalization",
+      "category": "capitalization",
+      "bad_regex": "(?<=[a-zà-ỹ0-9,\\(] )User\\b",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'User' viết hoa CHỈ khi đứng đầu câu/đầu cụm từ (kể cả đầu toàn bộ nội dung 1 cell) — nếu nằm GIỮA câu (kể cả sau dấu '(' mở ngoặc) thì viết thường 'user'. BA chỉ ra ở Ticket #4 vòng 4."
+    },
+    {
+      "id": "doi-tuong-ap-dung-capitalization",
+      "category": "capitalization",
+      "bad_regex": "(?<=[a-zà-ỹ0-9] )Đối tượng áp dụng",
+      "good": null,
+      "auto_fixable": false,
+      "note": "'Đối tượng áp dụng' viết hoa CHỈ khi đứng đầu câu/đầu cụm từ (ví dụ đúng đầu toàn bộ nội dung 1 cell ở cột riêng) — nếu nằm GIỮA câu (ví dụ 'Chỉ giới hạn đối tượng áp dụng = ...') thì viết thường cả cụm. BA chỉ ra ở Ticket #4 vòng 4."
+    },
+    {
+      "id": "co-mat-checkin-log",
+      "category": "general",
+      "jp": "在院",
+      "good": "có check-in log",
+      "bad_regex": "có mặt",
+      "auto_fixable": true,
+      "note": "'có mặt' (khái niệm chung: có ghi nhận thực tế đi làm/ở lại, 在院/勤務実績) -> dịch 'có check-in log', không dùng 'có mặt'. BA chỉ ra ở Ticket #4 vòng 4 — quy tắc CHUNG, áp dụng mọi chỗ nhắc khái niệm này, không chỉ riêng câu cố định 'có check-in log từ 1 phút trở lên' (rule checkin-log-1-phut) đã có từ vòng 2."
+    }
+  ]
+}

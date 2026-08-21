@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "purpose": "Toàn bộ mã màu hex dùng khi format sheet VN. formatting.md chỉ giải thích khi nào dùng màu nào, KHÔNG lặp lại giá trị hex — sửa màu ở đây."
+  },
+  "hangmuc_header": {
+    "admin_cols": {"hex": "#D0E0E3", "range_note": "Nhóm cột admin bên trái (#, Tên hạng mục, Code...)"},
+    "main_cols": {"hex": "#F6B26B", "range_note": "Nhóm cột nghiệp vụ chính (Hạng mục Dr.JOY .. Export PDF)"},
+    "estimate_cols": {"hex": "#F4CCCC", "range_note": "Nhóm cột nội bộ dev (Estimate, Dev, Tester)"}
+  },
+  "zentai_jouken_header": {"hex": "#FDE9D9", "range_note": "Header dòng #/Category/Nội dung của sheet Điều kiện chung"},
+  "bang_pattern_groups": {
+    "wtt_tren_drjoy": {"hex": "#D0E0E3", "range_note": "Cụm 'WTT trên Dr.JOY' dòng 6-7"},
+    "workform_fulltime": {"hex": "#F6B26B", "range_note": "Cụm '[Workform] 常勤(Fulltime)' dòng 6-7 — gloss theo rules/vocabulary.json (category='workform'), không phải '(Full-time)' cũ"},
+    "workform_parttime_other": {"hex": "#B6D7A8", "range_note": "Cụm '[Workform] 非常勤 (Parttime General)/その他 (Other)' dòng 6-7 — gloss theo rules/vocabulary.json (category='workform')"},
+    "workform_dispatch": {"hex": "#D9D2E9", "range_note": "Cụm '[Workform] 常勤（派遣）(Fulltime Dispatch)' dòng 6-7 — gloss theo rules/vocabulary.json (category='workform')"},
+    "note": "Từ dòng 8 trở xuống (header daytype/Plan-OT/Khung giờ + toàn bộ bảng ma trận) KHÔNG tô màu, chỉ có border."
+  },
+  "border": {"style": "SOLID", "color": "#000000"}
+}
