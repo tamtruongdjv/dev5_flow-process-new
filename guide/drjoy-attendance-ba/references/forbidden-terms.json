@@ -1,0 +1,51 @@
+{
+  "_readme": "Tùy biến validate_spec.py mà KHÔNG sửa code Python. Mỗi entry: [regex_pattern, thông báo lỗi/cảnh báo]. Thêm/sửa/xóa dòng rồi lưu — script tự đọc lại lần chạy sau. Nhóm 'blocking' và 'regression' → lỗi chặn PASS; 'forbidden_tech' → chỉ warning (jargon kỹ thuật).",
+  "blocking": [
+    ["Đối tượng đọc", "Có dòng «Đối tượng đọc» — skill cấm ghi vào spec"],
+    ["Phụ lục kỹ thuật", "Có «Phụ lục kỹ thuật» — skill cấm ghi vào spec"],
+    ["THEO DÕI TÌNH TRẠNG", "Có «THEO DÕI TÌNH TRẠNG» — không dùng trong Markdown spec"],
+    ["Cách ghi bảng MSG", "Chèn hướng dẫn «Cách ghi bảng MSG» vào spec — cấm"]
+  ],
+  "regression": [
+    ["Không thỏa(?! mãn)", "«Không thỏa» thiếu «mãn»"],
+    ["đồng thời thỏa(?! mãn)", "«đồng thời thỏa» thiếu «mãn»"],
+    ["(?<![Hh]ông )(?<!đồng thời )(?<!thỏa )thỏa(?! mãn)", "«thỏa» đứng một mình — phải «thỏa mãn»"],
+    ["\\bnút\\b", "cụm cấm «nút» — dùng «button»"],
+    ["\\bstaff\\b", "cụm cấm «staff» — dùng «user»"],
+    ["account khóa", "cụm cấm «account khóa» — dùng «account lock»"],
+    ["mất hiệu lực", "cụm cấm «mất hiệu lực» — dùng «hết hiệu lực»"],
+    ["Chỉ đọc", "cụm cấm «Chỉ đọc» — dùng «Chỉ xem, không thể edit»"],
+    ["Nguồn:\\s*Figma", "1.2.2 không ghi nguồn Figma"],
+    ["\\bbao phủ\\b", "cụm cấm «bao phủ»"],
+    ["\\bConditional\\b", "cụm cấm «Conditional»"],
+    ["ngày lấy", "cụm cấm «ngày lấy»"],
+    ["nghỉ giải lao", "cụm cấm «nghỉ giải lao»"],
+    ["bắt buộc mà trống", "sai công thức validate trống"],
+    ["Khóa tháng", "cụm cấm «Khóa tháng»"],
+    ["hình thức lao động", "cụm cấm «hình thức lao động»"],
+    ["Chi tiết từng phần", "tiêu đề mục phải «Mô tả chi tiết»"],
+    ["Khả năng trên MH", "phải «Quyền trên MH»"],
+    ["Hành vi tiếp", "cột 1.2.4 phải «Trạng thái tiếp theo»"],
+    [">\\s*Rỗng\\s*<", "Default «Rỗng» — dùng «blank»"],
+    ["<td>\\s*Rỗng\\s*</td>", "Default «Rỗng» — dùng «blank»"],
+    ["Tình trạng quỹ nghỉ", "dùng «Tình trạng nghỉ»"],
+    ["当直｜休暇", "gọi MH «AT0026 申請種類» — không ghép tên option"],
+    ["Phần 当直 \\(Trực ca\\) trên AT0026 không dùng", "không nhắc phần AT0026 không liên quan MH"],
+    ["\\bBY_REQUEST\\b", "cụm cấm «BY_REQUEST» — dùng 承認制にする (Chế độ cần approve) + setting AT0027"],
+    ["\\bCheckingLogEditingMethod\\b", "cụm cấm tên enum code — dùng label UI ja.json"],
+    ["Validate:</strong>\\s*<br>\\s*•\\s*N/A", "cấm «Validate: N/A» — bỏ khối Validate nếu không có rule"],
+    ["<strong>Validate:</strong>\\s*<br>\\s*•\\s*N/A", "cấm «Validate: N/A» — bỏ khối Validate nếu không có rule"],
+    ["trần", "cấm «trần» — dùng «số … tối đa/tối thiểu»"]
+  ],
+  "forbidden_tech": [
+    ["\\bGET\\b|\\bPUT\\b|\\bPOST\\b|\\bPATCH\\b|\\bDELETE\\b", "HTTP method"],
+    ["\\bendpoint\\b", "endpoint"],
+    ["\\bAPI\\b", "API"],
+    ["\\bFrontend\\b|\\bBackend\\b|\\bFE\\b|\\bBE\\b", "FE/BE"],
+    ["/dr/at/", "API path"],
+    ["\\bController\\b|\\.component\\.ts\\b", "code reference"],
+    ["\\bdirty\\b|form dirty", "dirty → có thay đổi chưa lưu"],
+    ["\\bdual-list\\b|\\bdual list\\b", "dual-list → hai danh sách chọn member"],
+    ["\\bpanel\\b", "panel → danh sách bên trái/phải hoặc popup chọn…"]
+  ]
+}

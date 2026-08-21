@@ -1,0 +1,25 @@
+{
+  "cell_formats": [
+    {
+      "sheets": [
+        {
+          "sheetName": "Hạng mục tính lương",
+          "cells": [
+            {"cell": "A1", "horizontalAlignment": "CENTER", "fontFamily": "Arial"},
+            {"cell": "B1", "horizontalAlignment": "CENTER", "fontFamily": "Arial"},
+            {"cell": "A2", "horizontalAlignment": "CENTER", "fontFamily": "Arial"},
+            {"cell": "B2", "horizontalAlignment": "CENTER", "fontFamily": "Arial"},
+            {"cell": "A3", "horizontalAlignment": "LEFT", "fontFamily": "Arial"}
+          ]
+        }
+      ]
+    }
+  ],
+  "sheet_list": {
+    "sheets": [
+      {"properties": {"title": "Summary", "gridProperties": {"rowCount": 1000, "columnCount": 26}}},
+      {"properties": {"title": "Điều kiện chung", "gridProperties": {"rowCount": 33, "columnCount": 26}}},
+      {"properties": {"title": "Hạng mục tính lương", "gridProperties": {"rowCount": 21, "columnCount": 26}}}
+    ]
+  }
+}

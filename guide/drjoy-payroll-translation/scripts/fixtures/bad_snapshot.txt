@@ -1,0 +1,42 @@
+Giờ thỏa mãn tất cả điều kiện sau:
+① Daytype của plan: working, 明け
+② Giờ request OT đã approve vào ngày office holiday/legal holiday
+※Không tính vào 125 khi đã vượt mốc 60h theo mã hệ số xxx/100
+
+Số lần plan có 勤務種類コード chứa "y"
+Nếu ≥1 lần thì export giá trị cố định "2230", 0 lần thì để trống
+Giờ request nghỉ có mã "99" (dự kiến, không cần thực tế check-in)
+単位: スタフフ情報
+Đối tượng: Có sẵn (không)
+Trừ chức danh quản lý (cờ chức danh ON)
+Giờ đêm thuộc loại WTT: khắp giờ (khắp thời gian)
+Giờ làm quy định vào ngày thường
+Không thuộc đối tượng tăng hệ số khi vượt 60h
+※Chi tiết tính mốc 60h xem category #15 Điều kiện chung
+Chự số halfsize, giờa họ và tên, GiỞng như trên
+Category #2: Work Report Excel
+Workform: [Workform: Part-time, khác]
+Giờ tăng ca ban ngày của office
+WTT dạng khung giờ (inside)
+Đối tượng: Tất cả staff
+Mới (khó): Xử lý mới (khó)
+Workform: 常勤 (Full-time), 常勤（派遣） (Full-time cử/biệt phái)
+Giờ OT ngoài đêm chưa quá 60h của daytype working
+Spec JP: =HYPERLINK(url, "Mở spec JP gốc")
+Xuất 0 khi không thuộc đối tượng count
+Theo giờ Plan riêng từng nhân viên (không dùng cấu hình chung)
+Cộng thêm giờ của Daytype office, Daytype legal khi tính OT
+OT giờ ban đêm của daytype working khi chưa vượt mốc 60h
+Tính hết vào ngày bắt đầu (không tách sang ngày kế tiếp dù qua 24h)
+Tính hết vào tháng bắt đầu (không tách sang tháng kế tiếp dù qua 24h)
+Nghỉ không lương: Không tính là lao động, loại khỏi ngày công
+Bệnh viện không dùng mã 100/100 nên không áp dụng
+Tên hạng mục Dr.JOY: 職員コード
+Họ tên (chèn dấu cách rộng giữa họ và tên)
+Điều kiện: có ít nhất 1 phút thực tế (actual) đi làm
+Số lần plan có WKTT code chứa "y"
+Đối tượng: 医師以外
+Giờ OT ban ngày của daytype working — khi tổng OT dưới mốc 60h
+Được giao cho từng User (không tính vào giờ khác)
+Chỉ giới hạn Đối tượng áp dụng = 医師 nhưng không chặn cứng
+Có mặt tại phòng ban trong ca này

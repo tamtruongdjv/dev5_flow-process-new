@@ -1,0 +1,50 @@
+{
+  "_meta": {
+    "purpose": "Hằng số format không phải màu (đơn vị, font, align, wrap, cách vẽ border). Dùng cùng colors.json khi apply format cho 1 sheet. formatting.md giải thích lý do/ngữ cảnh, KHÔNG lặp lại giá trị.",
+    "scope_note": "QUAN TRỌNG (2026-08-19, xem references/changelog.md Ticket #3): mọi rule terminology/format trong file này (kể cả entry category='workform' trong vocabulary.json, time_band_labels, sentence_start_capitalization dưới đây) áp dụng cho TẤT CẢ sheet trong 1 file dịch (Điều kiện chung + Hạng mục tính lương + Bảng pattern), KHÔNG phải chỉ sheet Điều kiện chung — lỗi thật đã xảy ra: chỉ sửa đúng ở Điều kiện chung, bỏ sót Hạng mục tính lương/Bảng pattern dùng cùng thuật ngữ."
+  },
+  "spec_link_label": "Nút HYPERLINK ở Summary!B1 phải dùng ĐÚNG TÊN FILE/tên spreadsheet JP gốc (title thật của spec đang dịch) làm label — KHÔNG dùng caption chung cố định như '📄 Mở spec JP gốc'. Set wrap_strategy OVERFLOW_CELL để vẫn hiện 1 dòng dù tên dài.",
+  "time_band_labels": {
+    "rule": "'Đêm' (band label khung giờ đêm) -> 'Ban đêm'; 'Ngoài đêm' (band label khung giờ ngày) -> 'Ban ngày'. Viết hoa chữ đầu nếu là nhãn cột/tiêu đề đứng riêng (ví dụ cột Khung giờ ở Bảng pattern), viết thường nếu nằm giữa câu mô tả.",
+    "exception": "Cụm 'trực đêm' (tên ca trực/duty, ví dụ 当直回数 -> 'Số lần trực đêm') KHÔNG đổi — đây là tên ca trực, không phải band label khung giờ.",
+    "scope": "Áp dụng mọi nơi nhắc khung giờ đêm/ngày trong file: Điều kiện chung #12 (Giờ đêm), Hạng mục tính lương (cột Nội dung export ①), Bảng pattern (cột Khung giờ)."
+  },
+  "sentence_start_capitalization": {
+    "rule": "NGUYÊN TẮC CHUNG (BA xác nhận ở Ticket #4 vòng 4): mọi từ tiếng Việt/tiếng Anh thường (không phải mã/viết tắt cố định) CHỈ viết hoa chữ đầu khi đứng ở ĐẦU CÂU hoặc ĐẦU CỤM TỪ — cụ thể các vị trí sau: đầu toàn bộ nội dung 1 cell (kể cả khi cả cell chỉ có 1 cụm từ ngắn, ví dụ cell 'Đối tượng áp dụng' chỉ chứa 'Ngoài 医師' thì 'Ngoài' viết hoa), sau dấu '.' kết thúc câu trước, sau dấu ':' mở đầu 1 mô tả, sau khi xuống dòng (\\n) bắt đầu 1 ý mới, và sau dấu '+' ở ĐẦU DÒNG khi liệt kê nhiều điều kiện cộng thêm (ví dụ '+ Giờ OT...' không phải '+ giờ OT...'). MỌI vị trí khác (giữa câu, sau dấu ',', sau dấu '(' mở ngoặc — ngoặc KHÔNG tính là mở đầu 1 câu/cụm từ mới, xem ví dụ SAI thật đã gặp) đều viết thường.",
+    "not_applicable": "Chữ nằm GIỮA câu (không phải đầu ý) thì giữ nguyên viết thường, ví dụ 'plan'/'user'/'đối tượng áp dụng' giữa câu, hay '+' nối liền trong 1 câu (không xuống dòng) như 'daytype working + daytype office' vẫn viết thường vì không phải đầu 1 ý mới. Ví dụ SAI thật đã gặp (Ticket #4 vòng 4): 'riêng từng User (...)' và '(User rút ngắn giờ...)' — cả 2 đều SAI vì 'User' không đứng đầu câu (dấu '(' không tính là mở đầu câu mới), phải viết thường 'user'; 'Chỉ giới hạn Đối tượng áp dụng = ...' cũng SAI vì 'Đối tượng áp dụng' nằm giữa câu, phải viết thường 'đối tượng áp dụng'.",
+    "special_case_exceptions": "1 số cụm đã có RULE RIÊNG trong vocabulary.json quy định LUÔN viết hoa bất kể vị trí (không áp theo nguyên tắc chung ở trên) — hiện tại chỉ có 'All users' (rule all-users-lowercase). Mã/viết tắt cố định (WTT code, OT, WKTT...) cũng không áp quy tắc hoa/thường thông thường vì bản chất là ký hiệu, không phải từ ngữ."
+  },
+  "don_vi_options": ["時刻", "時間", "回数", "スタッフ情報", "その他"],
+  "font_family": "Arial",
+  "vertical_alignment": "MIDDLE",
+  "horizontal_alignment_default": "LEFT",
+  "horizontal_alignment_center_columns": ["Vượt quá 60h", "Đơn vị"],
+  "header_rows_center_all_sheets": "Dòng 1 + dòng 2 (2 dòng header) của 3 sheet DỊCH (Điều kiện chung, Hạng mục tính lương, Bảng pattern) phải horizontal_alignment CENTER cho TOÀN BỘ cột (A đến cột cuối có dữ liệu) — không chỉ riêng 2 cột ở 'horizontal_alignment_center_columns'. Lỗi thật đã xảy ra (xem references/changelog.md Ticket #3): sheet Hạng mục tính lương ban đầu để LEFT cho cả 2 dòng header. Kiểm tự động qua scripts/validate_format_snapshot.py. NGOẠI LỆ (BA chỉ ra ở Ticket #4 vòng 2): sheet `Summary` KHÔNG áp rule này — 2 dòng đầu của Summary (Spec JP:/Q&A:) là label:value thông thường, phải giữ LEFT như horizontal_alignment_default, KHÔNG center. Lỗi đã xảy ra ở Ticket #4 (agent tự suy diễn 'MỌI sheet' theo nghĩa đen rồi center cả Summary) — đã sửa lại rule chữ + sửa validator (xem NO_CENTER_EXEMPT_SHEET_NAMES trong validate_format_snapshot.py).",
+  "table_border_all_used_cells": "MỌI sheet phải có viền bảng (border SOLID đủ 4 cạnh mọi ô) cho TOÀN BỘ vùng cell đang có dữ liệu (kể cả header 2 dòng đầu) — áp dụng cả 3 sheet dịch (Điều kiện chung từ dòng 2, Hạng mục tính lương, Bảng pattern). Dùng kỹ thuật ở border_apply_technique bên dưới (per-row rồi per-column), không bỏ sót sheet Hạng mục tính lương như lỗi thật đã xảy ra (xem references/changelog.md Ticket #3). KHÔNG có script tự kiểm được (get_cell_formats không trả border) — vẫn phải tự kiểm bằng mắt.",
+  "wrap_strategy_default": "WRAP",
+  "wrap_strategy_single_line_cells": [
+    "cột trạng thái A (Xóa/Thêm mới) ở sheet Hạng mục tính lương",
+    "dòng tiêu đề lớn phía trên bảng (ví dụ 'Điều kiện chung') — PHẢI đặt text ở cột B1 (KHÔNG đặt ở A1): cột A thường rất hẹp (35px, xem column_width_px.sequence_number_col) nên dù có OVERFLOW_CELL, đặt title ở A1 vẫn bị cắt/ẩn chữ hiển thị (lỗi thật gặp ở Ticket #4 vòng 2 — agent đặt nhầm title vào A1). A1 để trống (không set text, có thể vẫn tô màu nền theo hàng cho đẹp).",
+    "các dòng ghi chú/tiêu đề NGOÀI bảng ma trận ở sheet Bảng pattern (※1-3, ①②③, Dr.JOY vận hành)",
+    "nút HYPERLINK ở sheet Summary",
+    "cột Đơn vị (単位) — giá trị dropdown (時刻/時間/回数/スタッフ情報/その他) phải hiện đúng 1 dòng, KHÔNG wrap (スタッフ情報 dễ bị xuống dòng nếu cột hẹp — set OVERFLOW_CELL + độ rộng cột đủ ~90-100px)"
+  ],
+  "border_apply_technique": {
+    "problem": "format_cells với borders trên 1 range nhiều dòng x nhiều cột chỉ vẽ được viền NGOÀI của cả khối (như khung quanh bảng), KHÔNG tự vẽ lưới trong.",
+    "fix_step_1_horizontal": "Gọi riêng từng dòng '{start_col}{r}:{end_col}{r}' với top+bottom+left+right đều SOLID, lặp cho mọi r.",
+    "fix_step_2_vertical": "Gọi riêng theo CỘT cho cả cụm dòng cùng lúc: cột đầu set right SOLID; cột giữa set cả left+right SOLID; cột cuối set left SOLID."
+  },
+  "column_width_px": {
+    "status_marker_col_A": 70,
+    "sequence_number_col": 35,
+    "item_name_col": 220,
+    "content_col": 320,
+    "note_col": 220,
+    "short_value_col": 60
+  },
+  "bold_required": [
+    "dòng 1 + dòng 2 (header) của 3 sheet DỊCH (Điều kiện chung, Hạng mục tính lương, Bảng pattern) — KHÔNG áp cho Summary (label:value thông thường, giữ bold=false)",
+    "tiêu đề lớn phía trên bảng (ví dụ 'Điều kiện chung')",
+    "dòng section title trong Bảng pattern (①②③)"
+  ]
+}

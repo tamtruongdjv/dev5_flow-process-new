@@ -1,0 +1,186 @@
+{
+  "_comment": "Rule chan tu vung sai cho validate_requirements.py. Nguon su that la terminology.md — file nay chi la phan MAY kiem tra duoc. Them tu moi vao terminology.md truoc, roi them rule tuong ung o day.",
+  "_source": "references/terminology.md",
+  "rules": [
+    {
+      "pattern": "\\bphê duyệt\\b",
+      "message": "Dùng «approve» — không «phê duyệt»",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bnút\\b",
+      "message": "Dùng «button» — không «nút»",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bstaff\\b",
+      "message": "Dùng «user» — không «staff»",
+      "severity": "error"
+    },
+    {
+      "pattern": "##\\s*3\\.",
+      "message": "Không thêm mục 3+ — chỉ §1 Requirements + §2 Reference Documents",
+      "severity": "error"
+    },
+    {
+      "pattern": "sổ nghỉ",
+      "message": "休暇簿 = «Dayoff Report» — terminology.md ghi rõ NEVER «sổ nghỉ»",
+      "severity": "error"
+    },
+    {
+      "pattern": "sổ quản lý chấm công",
+      "message": "勤務管理簿 = «Work Report» — không tự dịch mô tả",
+      "severity": "error"
+    },
+    {
+      "pattern": "hình thức tuyển dụng",
+      "message": "雇用形態 = «Workform» (viết tắt WF sau khi khai báo)",
+      "severity": "error"
+    },
+    {
+      "pattern": "(tạo|loại|xuất) báo cáo",
+      "message": "帳票 = «Report» — vd. 帳票作成 (tạo Report), 帳票種別 (loại Report)",
+      "severity": "error"
+    },
+    {
+      "pattern": "biến thể AT\\d{4}",
+      "message": "Không dùng «biến thể» khi gọi MH khác — ghi mã MH + tên JP+(VN)",
+      "severity": "error"
+    },
+    {
+      "pattern": "bán góc",
+      "message": "半角数字 = «số nửa độ rộng» — không «bán góc»",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bconvention\\b",
+      "message": "Không dùng «convention» — viết «tương tự Work Report（Excel）đã release» hoặc «tương tự format hiện tại»",
+      "severity": "warning"
+    },
+    {
+      "pattern": "quỹ nghỉ",
+      "message": "休暇履歴 = «Lịch sử nghỉ» — tránh «lịch sử quỹ nghỉ»",
+      "severity": "warning"
+    },
+    {
+      "pattern": "\\bSố dư\\b",
+      "message": "残数/残日数 = «Quỹ còn lại» — chốt lại BA 2026-08-15, bỏ «Số dư» (đảo ngược chốt cũ dùng cả hai cách gọi)",
+      "severity": "warning"
+    },
+    {
+      "pattern": "nhiều dòng",
+      "message": "record trên list = «bản ghi» — cân nhắc «nhiều bản ghi» (bỏ qua nếu đang nói dòng dữ liệu trong file export)",
+      "severity": "warning"
+    },
+    {
+      "pattern": "\\b[Xx]uất (file|dữ liệu|nhiều|ra|report|Excel|CSV)|đơn vị xuất file",
+      "message": "«xuất» → «export» (chốt BA 2026-08-07) — vd. «export nhiều user», «đơn vị export»",
+      "severity": "error"
+    },
+    {
+      "pattern": "tải dữ liệu|tải về",
+      "message": "«tải dữ liệu» → «download»; «dữ liệu» → «data» (chốt BA 2026-08-07)",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bdữ liệu\\b",
+      "message": "«dữ liệu» → «data»",
+      "severity": "error"
+    },
+    {
+      "pattern": "[a-zà-ỹ,] (User|Data|Export|Download|Option|Workform)\\b",
+      "message": "Từ mượn giữa câu viết thường: user / data / export / download / option / workform",
+      "severity": "error",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "\\b(Một|Hai|Ba|Bốn|Năm|Sáu) (option|loại|cột|file|sheet|bản ghi|màn hình|chiều|lần|phía|user|ZIP|bullet)\\b",
+      "message": "Số lượng viết bằng chữ số — vd. «1 file», «2 option», «3 loại» (writing-rules §Văn phong; BA review 2026-08-13: «một» cũng phải đổi, trước đó rule bỏ sót)",
+      "severity": "error"
+    },
+    {
+      "pattern": "(?<=[a-zà-ỹ0-9,])(?<!Dayoff)(?<!Work) (Report|Release)\\b(?! Documents)",
+      "message": "Viết hoa nhầm giữa câu — «Report»/«Release» viết thường trừ khi là «Dayoff Report»/«Work Report» (chốt BA 2026-08-07)",
+      "severity": "error",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "Phạm vi thay đổi: áp dụng cho tất cả các bệnh viện\\.",
+      "message": "Bullet cố định này KHÔNG chấm cuối — cụm, không phải câu đủ S+V (đảo ngược chốt 2026-08-03, chốt lại 2026-08-12)",
+      "severity": "error",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "&amp;",
+      "message": "Dùng dấu «&» trần trong Description — «&amp;» không được unescape khi sync Sheet, sẽ hiện nguyên văn «&amp;»",
+      "severity": "error",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "(Hai|Ba) lựa chọn|\\blựa chọn (mới|này|đó)\\b",
+      "message": "Pulldown / option UI dùng «option» — không «lựa chọn» (writing-rules NEVER §26)",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bnhãn\\b",
+      "message": "«nhãn» khó hiểu — dùng «text label» (chốt BA 2026-08-07)",
+      "severity": "error"
+    },
+    {
+      "pattern": "giữ nguyên ý nghĩa hiện có",
+      "message": "Không cần cụm này — ghi thẳng «N Option:» rồi liệt kê option + ý nghĩa từng option bên dưới",
+      "severity": "error"
+    },
+    {
+      "pattern": "dùng lại đúng như",
+      "message": "Cụm này không tự nhiên trong spec — viết «tương tự như option X (đã release)» hoặc «tham khảo design X» (BA review 2026-08-14)",
+      "severity": "error"
+    },
+    {
+      "pattern": "[Gg]iữ hay đặt lại giá trị",
+      "message": "Cụm khó hiểu — viết «Khi [đổi/thay đổi] ..., giá trị X có giữ nguyên hay đặt lại» (BA review 2026-08-14)",
+      "severity": "error"
+    },
+    {
+      "pattern": "= [a-zà-ỹ]",
+      "message": "Viết hoa chữ cái đầu ngay sau dấu «=» trong công thức (vd. «= Năm_tên bệnh viện_...») (BA review 2026-08-14)",
+      "severity": "error",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "theo SRS|SRS màn hình",
+      "message": "Không ghi meta nguồn «theo SRS» trong Description REQ — trace để trong qa-proposed.md (FC-05)",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bthỏa\\b(?!\\s*mãn)",
+      "message": "«thỏa» phải đi kèm «mãn» — viết «thỏa mãn» (vd. thỏa mãn filter)",
+      "severity": "error"
+    },
+    {
+      "pattern": "cải sửa",
+      "message": "«cải sửa» → «sửa đổi» / «thay đổi» / «Update»",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\b(gRPC|whitelist|baseline|PR)\\b",
+      "message": "Jargon kỹ thuật không thuộc Description giao VN (writing-rules NEVER) — diễn đạt theo hành vi nghiệp vụ; chi tiết kỹ thuật ghi ở qa-proposed.md",
+      "severity": "error"
+    },
+    {
+      "pattern": "chưa xác định được",
+      "message": "Đã trace code hết mức trước khi viết câu này chưa? Nếu do thiếu repo/service, ghi rõ TÊN service thiếu thay vì để mơ hồ — xem accuracy-checklist.md §2",
+      "severity": "warning"
+    },
+    {
+      "pattern": "đồng thời ở cả (hai )?phía|cả FE (và|lẫn) BE|cả front-end (và|lẫn) back-end",
+      "message": "Nghe như ràng buộc đồng bộ code nội bộ (FE/BE) — thuộc Dev tự biết khi implement, không phải REQ Description. Xem accuracy-checklist.md §5",
+      "severity": "warning"
+    },
+    {
+      "pattern": "\\bPDF\\b",
+      "message": "Ticket có nhắc PDF? Attendance report hiện chỉ dùng Excel — PDF chỉ là nhánh dự phòng nội bộ (domain-facts.md). Không hỏi khách trừ ticket chủ động yêu cầu PDF",
+      "severity": "warning"
+    }
+  ]
+}
