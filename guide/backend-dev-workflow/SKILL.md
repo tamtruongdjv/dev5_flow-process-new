@@ -113,6 +113,9 @@ flowchart TD
 3. Write plan with **§1 In scope / Out of scope** + **Definition of Done** (mandatory)
 
 4. Ask user **`approve plan`** (Scope + DoD included)
+5. On approval, `@requirements-to-implementation-plan` pushes a copy of the plan into
+   `dr-joy/dev5-flow-process` as `investigation.md` and notifies Tester — see that skill's
+   §dev5-flow-process sync (added 2026-08-24). No extra action needed here.
 
 
 
