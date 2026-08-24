@@ -121,6 +121,32 @@ If impact findings change **scope**, **architecture**, or **expected behavior** 
 
 **AI must not** self-acknowledge impact or mark plan re-approved without explicit user words.
 
+## dev5-flow-process sync (new — added 2026-08-24)
+
+**Only after** `acknowledge impact` passes (not on a report that still triggers plan revision) —
+push this report into repo `dr-joy/dev5-flow-process` as the ticket's `investigation.md` (Dev's
+investigation hand-off to Tester), and notify Tester. Does not change where the report itself
+lives (`cursor-docs/{file}.md` stays canonical). Run once per ticket, on the impact report that
+actually gets acknowledged — not on an earlier revised/superseded report.
+
+```powershell
+~/.claude/skills/dev5-flow-scaffold/scripts/ensure-ticket-folder.ps1 -TicketId {id} -AutoCreate
+~/.claude/skills/dev5-flow-scaffold/scripts/write-ticket-output.ps1 `
+    -TicketId {id} -FileName investigation.md -ContentPath cursor-docs/{file}.md
+~/.claude/skills/dev5-flow-scaffold/scripts/notify-next-step.ps1 `
+    -TicketId {id} -CompletedRole Dev -FileName investigation.md `
+    -RedmineUrl https://redmine.drjoy.jp/issues/{id} `
+    -GithubFileUrl <link to the file just pushed by write-ticket-output.ps1>
+```
+
+`notify-next-step.ps1` only builds the content + POST TO rule (Tester in group Dev5, matched by
+`TE` in `fullName`); Claude performs the actual `drjoy-group-mcp` call (check for an existing
+article about this ticket first — comment if found, new post if not) and **always shows the
+content to the user for approval in chat before posting** — see `dev5-flow-scaffold/SKILL.md`
+§4 for the exact tool sequence. If the ticket has no valid sprint version in
+`dev5-flow-process` yet, `ensure-ticket-folder.ps1` stops and asks for manual confirmation
+instead of guessing.
+
 ## Anti-patterns
 
 - One-repo "no impact"; skip batch/recovery; code before approve; treat 「Hiện tại」 as code; omit headings; dump full MD in chat.
