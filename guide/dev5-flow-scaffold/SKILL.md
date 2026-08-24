@@ -64,6 +64,28 @@ trùng ở sprint sau.
   skill dev5-flow-scaffold". Giống hệt cách mọi skill Redmine include thẳng `redmine-client.ps1`
   mà không ai phải nhớ "gọi skill redmine-mcp".
 
+### 4. Thông báo bước tiếp theo lên group Dr.JOY (sau khi bước 3 push thành công)
+
+`scripts/notify-next-step.ps1 -TicketId <id> -CompletedRole BA|Dev|Test -FileName <requirements.md|investigation.md|testcases.md> [-RedmineUrl ...] [-GithubFileUrl ...]`
+
+Script chỉ build sẵn dữ liệu (nội dung + rule lọc người nhận + từ khóa tìm bài cũ) —
+**không tự gọi MCP, không tự post**. Toàn bộ phần MCP (`drjoy-group-mcp`, group id
+`-NmEOl2kmwNSu2LXDHif` = 【チーム】Dev5) do Claude thực hiện trong chat theo đúng thứ tự:
+
+1. `get-group-members(group_id: Dev5)` → lọc member có `fullName` chứa substring theo role
+   vừa xong: `BA` xong → chứa `BE` **và** `TE` (TO cả Dev + Tester cùng lúc), `Dev` xong →
+   chứa `TE` (TO Tester), `Test` xong → chứa `BE` (TO Dev). Ví dụ thực tế trong group Dev5:
+   `BE` khớp *Dao BE, Hai BE, Huyen BE*; `TE` khớp *Hue Tester, Minh Tester, Chi Tester*.
+2. Tìm bài đã có về ticket này trước khi quyết post mới hay comment: `search-content`
+   (keyword `"[Ticket #<id>]"`, `groupId` = Dev5) hoặc quét `get-group-articles`.
+   - **Đã có bài** → `create-group-comment(article_id, contents, contents_formatted, to_user_office_user_ids)`.
+   - **Chưa có** → `create-group-article(group_id, contents, contents_formatted, to_user_office_user_ids)`.
+3. Tool `create-group-article`/`create-group-comment` hiện KHÔNG có tham số `dryRun` —
+   preview = Claude show `contents`/`contentsFormatted`/POST TO cho user ngay trong chat và
+   **chờ OK** trước khi gọi tool ở bước 2 (đúng hard rule "cấm post khi chưa duyệt" của skill
+   [dang-bai-group-drjoy](../dang-bai-group-drjoy/SKILL.md), chỉ khác cơ chế preview so với
+   mô tả `dryRun` trong `reference.md` của skill đó).
+
 ## Shared lib
 
 `scripts/lib/dev5-flow-git.ps1` — `Find-Dev5TicketFolder`, `Get-Dev5GhFileSha`, `Write-Dev5GhFile`.
