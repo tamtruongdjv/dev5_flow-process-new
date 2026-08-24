@@ -57,6 +57,33 @@ mất nội dung người khác vừa cập nhật), rồi `gh api PUT` thẳng 
 | Dev | `investigation.md` |
 | Test | `testcases.md` |
 
+## 3b. Thông báo bước tiếp theo lên group Dr.JOY (sau khi bước 3 push thành công)
+
+Ngay sau khi `write-ticket-output.ps1` push xong, gọi tiếp:
+
+```powershell
+~/.claude/skills/dev5-flow-scaffold/scripts/notify-next-step.ps1 `
+    -TicketId <id> `
+    -CompletedRole BA|Dev|Test `
+    -FileName <requirements.md|investigation.md|testcases.md> `
+    -RedmineUrl <link ticket, optional> `
+    -GithubFileUrl <link file vua push, optional>
+```
+
+Script chỉ build sẵn `contents`/`contentsFormatted` + rule lọc người nhận + từ khóa tìm bài
+cũ — **không tự gọi MCP, không tự post**. Agent (Claude) thực hiện phần MCP `drjoy-group-mcp`
+trong chat theo đúng thứ tự script in ra:
+
+1. `get-group-members` group **Dev5** → lọc `fullName` chứa substring theo role vừa xong:
+   `BA` xong → chứa `BE` **và** `TE` (TO cả Dev + Tester), `Dev` xong → chứa `TE` (TO Tester),
+   `Test` xong → chứa `BE` (TO Dev).
+2. Tìm bài đã có về ticket này trước (`search-content` keyword `"[Ticket #<id>]"` hoặc quét
+   `get-group-articles`) — **có rồi** → `create-group-comment` vào bài đó; **chưa có** →
+   `create-group-article` bài mới.
+3. Luôn show `contents`/`contentsFormatted`/POST TO cho user duyệt trong chat trước khi gọi
+   tool ở bước 2 — tool `create-group-article`/`create-group-comment` không có `dryRun`, nên
+   đây là bước duyệt duy nhất.
+
 ## 4. Lưu ý khi build skill riêng
 
 - Đường dẫn tới `write-ticket-output.ps1` sẽ khác nhau tuỳ máy mỗi người (`~/.claude/skills/`
