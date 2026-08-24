@@ -51,6 +51,10 @@ function Get-Dev5GhFileSha {
 function Write-Dev5GhFile {
     # Tao moi hoac update file qua GitHub contents API. Neu file da ton tai ma khong truyen
     # -Sha, se tu doc sha moi nhat truoc khi PUT - tranh conflict/ghi de mat noi dung nguoi khac.
+    #
+    # Dung --input (JSON file tam) thay vi -f content="<base64>" tren command line: base64 cua
+    # file vai chuc KB da vuot gioi han do dai command line cua Windows ("filename or extension
+    # is too long"), -f khong co cach truyen tu file nhu @file cua curl.
     param(
         [Parameter(Mandatory = $true)][string]$Owner,
         [Parameter(Mandatory = $true)][string]$Repo,
@@ -65,10 +69,19 @@ function Write-Dev5GhFile {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($Content)
     $b64 = [Convert]::ToBase64String($bytes)
 
-    if ($Sha) {
-        gh api "repos/$Owner/$Repo/contents/$Path" -X PUT -f message="$Message" -f content="$b64" -f sha="$Sha" | Out-Null
+    $body = [ordered]@{ message = $Message; content = $b64 }
+    if ($Sha) { $body.sha = $Sha }
+
+    $tmpJson = [System.IO.Path]::GetTempFileName()
+    try {
+        $json = $body | ConvertTo-Json -Depth 5 -Compress
+        # UTF8 khong BOM - [System.Text.Encoding]::UTF8 mac dinh ghi kem BOM, gh api --input
+        # parse JSON that bai (HTTP 400 "Problems parsing JSON") vi BOM dung dau file.
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($tmpJson, $json, $utf8NoBom)
+        gh api "repos/$Owner/$Repo/contents/$Path" -X PUT --input $tmpJson | Out-Null
     }
-    else {
-        gh api "repos/$Owner/$Repo/contents/$Path" -X PUT -f message="$Message" -f content="$b64" | Out-Null
+    finally {
+        Remove-Item $tmpJson -Force -ErrorAction SilentlyContinue
     }
 }
