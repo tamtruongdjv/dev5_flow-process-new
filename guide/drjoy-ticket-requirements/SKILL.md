@@ -130,6 +130,7 @@ Trước khi ghi/sửa bất kỳ artifact nào sau đây, agent **PHẢI** gử
 ⑦ Draft           → soạn REQ + Q&A (trong chat / bộ nhớ) theo req-structure — **chưa ghi file**
 ⑦.5 Preview Gate  → gửi preview chat → chờ BA OK（xem §BA Preview Gate）— BA comment → chỉnh preview, lặp đến OK
 ⑧ Ghi file        → requirements.md + qa-proposed.md (chỉ sau BA OK)
+⑧.5 Đồng bộ dev5-flow-process → notify-next-step.ps1 (xem §Đồng bộ dev5-flow-process bên dưới) — CHỈ 1 lần khi requirements.md được tạo lần đầu (Mode A), không lặp lại ở các vòng Mode B sau
 ⑨ Fact-check      → accuracy-checklist.md — BẮT BUỘC, không được bỏ qua dù ticket nhỏ
 ⑩ Decision audit  → mỗi bullet Update chưa chốt → Q hoặc「Đã chốt」/「Không hỏi」
 ⑪ Checklist A～F  → chỉ mục liên quan DELTA (lưới an toàn, phụ)
@@ -157,6 +158,33 @@ Phase A/B/C chi tiết: [`impact-analysis-checklist.md`](references/impact-analy
 Mỗi ticket DELTA khác → bộ Q khác. **Không** mirror Q&A ticket Released.
 
 **`qa-proposed.md` bắt buộc có:** DELTA · confirmed screens (Phase B) · decision audit matrix · mục「Không hỏi」+ lý do · câu hỏi JP map 1-1 · trace nguồn code/spec đã đọc (**không** copy vào Description REQ).
+
+---
+
+## Đồng bộ dev5-flow-process (mới — bổ sung 2026-08-24)
+
+Sau bước ⑧ ở **Mode A** (requirements.md được ghi lần đầu, đã qua BA Preview Gate) — đẩy
+1 bản sang repo `dr-joy/dev5-flow-process` (không đổi vị trí `docs/tickets/{id}/requirements.md`
+hiện tại — file đó vẫn là master, Sheet `1.REQ` vẫn sync như cũ) và báo Dev/Tester vào làm.
+**Không** chạy lại bước này ở các vòng Mode B (áp Q&A) — chỉ báo 1 lần khi có bản requirements
+đầu tiên cho ticket, tránh spam group mỗi lần sửa Q&A.
+
+```powershell
+~/.claude/skills/dev5-flow-scaffold/scripts/ensure-ticket-folder.ps1 -TicketId {id} -AutoCreate
+~/.claude/skills/dev5-flow-scaffold/scripts/write-ticket-output.ps1 `
+    -TicketId {id} -FileName requirements.md -ContentPath docs/tickets/{id}/requirements.md
+~/.claude/skills/dev5-flow-scaffold/scripts/notify-next-step.ps1 `
+    -TicketId {id} -CompletedRole BA -FileName requirements.md `
+    -RedmineUrl https://redmine.drjoy.jp/issues/{id} `
+    -GithubFileUrl <link file vừa push ở bước write-ticket-output.ps1>
+```
+
+`notify-next-step.ps1` chỉ build sẵn nội dung + rule POST TO (TO Dev + Tester trong group Dev5,
+lọc theo tên chứa `BE`/`TE`) — Claude thực hiện phần MCP `drjoy-group-mcp` (tìm bài cũ về ticket
+trước, có rồi thì comment, chưa có thì post mới) và **luôn show nội dung cho BA duyệt trong chat
+trước khi post**, theo đúng chi tiết ở `dev5-flow-scaffold/SKILL.md` mục 4. Nếu ticket chưa có
+sprint version hợp lệ trong `dev5-flow-process`, `ensure-ticket-folder.ps1` sẽ dừng và báo cần
+confirm sprint thủ công — không tự đoán.
 
 ---
 
