@@ -10,10 +10,12 @@
 
 ## Phụ thuộc
 - **Gọi đến**: Redmine REST API trực tiếp (không qua MCP `search_issues` — tool đó không
-  filter theo version); `gh api` để tạo file trên GitHub
+  filter theo version); `gh api` để tạo file trên GitHub; MCP `drjoy-group-mcp` (qua Claude,
+  không qua script) để post thông báo bước tiếp theo — xem [dang-bai-group-drjoy](../dang-bai-group-drjoy/SKILL.md)
 - **Được gọi bởi**: user trực tiếp (đầu sprint, `create-sprint-folders.ps1`); skill BA/Dev/Test
-  downstream **include thẳng** `scripts/lib/dev5-flow-git.ps1` + `write-ticket-output.ps1` ở
-  bước cuối workflow của chính chúng — không phải "gọi sang skill này", chỉ là dùng chung script
+  downstream **include thẳng** `scripts/lib/dev5-flow-git.ps1` + `write-ticket-output.ps1` +
+  `notify-next-step.ps1` ở bước cuối workflow của chính chúng — không phải "gọi sang skill này",
+  chỉ là dùng chung script
 
 ## Script/lib trong skill này
 | File | Vai trò |
@@ -21,6 +23,7 @@
 | `scripts/create-sprint-folders.ps1` | Scaffold cả sprint — chạy bởi user (PM), cần Redmine API key |
 | `scripts/ensure-ticket-folder.ps1` | Đảm bảo 1 ticket có folder, fallback tra Redmine nếu thiếu |
 | `scripts/write-ticket-output.ps1` | Ghi 1 file output vào folder có sẵn — skill BA/Dev/Test dùng, **không cần Redmine** |
+| `scripts/notify-next-step.ps1` | Build contents + rule lọc POST TO (BE/TE) + từ khóa tìm bài cũ trong group Dev5 — **không tự gọi MCP**, Claude tìm bài cũ (comment nếu có, post mới nếu chưa) qua `drjoy-group-mcp` sau khi user confirm nội dung trong chat |
 | `scripts/lib/dev5-flow-git.ps1` | Hàm dùng chung: tìm folder, đọc sha, ghi file qua `gh api` (xử lý sha để tránh conflict) |
 
 ## Quan trọng
