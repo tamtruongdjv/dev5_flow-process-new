@@ -200,32 +200,6 @@ Reply **approve plan** to proceed to impact analysis (or list revisions).
 
 **Gate:** User reply must explicitly approve — e.g. `approve plan`, `plan OK`, `yes proceed`. **Do not** treat silence or unrelated message as approval.
 
-## dev5-flow-process sync (new — added 2026-08-24)
-
-**Only after** the approval gate above passes (do not push an unapproved plan) — push the
-approved plan into repo `dr-joy/dev5-flow-process` as this ticket's `investigation.md` (Dev
-hand-off artifact for Tester), and notify Tester. Does not change where the plan itself lives
-(`cursor-docs/{file}.md` stays canonical for `@backend-dev-workflow`/`@backend-implementation`).
-Run once per ticket, right after the first `approve plan` — not on every later plan revision.
-
-```powershell
-~/.claude/skills/dev5-flow-scaffold/scripts/ensure-ticket-folder.ps1 -TicketId {id} -AutoCreate
-~/.claude/skills/dev5-flow-scaffold/scripts/write-ticket-output.ps1 `
-    -TicketId {id} -FileName investigation.md -ContentPath cursor-docs/{file}.md
-~/.claude/skills/dev5-flow-scaffold/scripts/notify-next-step.ps1 `
-    -TicketId {id} -CompletedRole Dev -FileName investigation.md `
-    -RedmineUrl https://redmine.drjoy.jp/issues/{id} `
-    -GithubFileUrl <link to the file just pushed by write-ticket-output.ps1>
-```
-
-`notify-next-step.ps1` only builds the content + POST TO rule (Tester in group Dev5, matched by
-`TE` in `fullName`); Claude performs the actual `drjoy-group-mcp` call (check for an existing
-article about this ticket first — comment if found, new post if not) and **always shows the
-content to the user for approval in chat before posting** — see `dev5-flow-scaffold/SKILL.md`
-§4 for the exact tool sequence. If the ticket has no valid sprint version in
-`dev5-flow-process` yet, `ensure-ticket-folder.ps1` stops and asks for manual confirmation
-instead of guessing.
-
 ## Integration
 
 | Need | Action |
