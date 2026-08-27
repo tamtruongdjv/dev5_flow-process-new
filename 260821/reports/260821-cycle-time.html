@@ -171,28 +171,28 @@ a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; borde
     <span>Điều kiện <b>fixed_version=260821 · Prod Release=Yes · Team=DEV05：タム</b></span>
     <span>Đơn vị <b>ngày làm việc</b> (T7/CN loại trừ)</span>
   </p>
-  <p class="source-note">Nguồn: Redmine (<code>search_issues</code> + <code>get_issue</code> + <code>list_time_entries</code>), tra thủ công 2026-08-27/28. Ticket bị tách theo tháng (tag <code>【N月一部実装】</code> ở ticket gốc, <code>【N月事前開発】</code> ở ticket con — quan hệ <code>relates</code>, cùng Team Dev05) được gộp cycle time từ ngày bắt đầu ticket con sớm nhất đến <b>ngày log time cuối cùng</b> trong toàn bộ cây con/cháu thật của Redmine (parent→child) của cả ticket gốc lẫn ticket tách tháng — <b>không tính đến ngày Released</b>.</p>
+  <p class="source-note">Nguồn: Redmine (<code>search_issues</code> + <code>get_issue</code> + <code>list_time_entries</code>), tra thủ công 2026-08-27/28. Ticket bị tách theo tháng (tag <code>【N月一部実装】</code> ở ticket gốc, <code>【N月事前開発】</code> ở ticket con — quan hệ <code>relates</code>, cùng Team Dev05) được gộp thành 1 group. <b>Bắt đầu</b> = ngày đầu tiên 1 ticket con/cháu thuộc nhánh <code>CodingPhase</code>/<code>Test</code> (loại nhánh <code>BA・ITCom</code>) được log time bởi member Dev/Test (tên chứa "Te"/"ty"/"ja"). <b>Kết thúc</b> = ngày log time cuối cùng trong toàn bộ cây con/cháu — không dùng status "In Progress"/"Released" nữa.</p>
 
   <div class="callout">
     <span class="tag">Nhận xét (tham khảo)</span>
-    Sau khi đổi mốc kết thúc sang "ngày log time cuối" thay vì "ngày Released" (2026-08-28), cycle
-    time toàn bộ 10 ticket/group <b>giảm</b> (mean 32.96 → 28.84 ngày làm việc) — chênh lệch này
-    chính là khoảng chờ release (từ lúc hết việc thực tế đến lúc Redmine chuyển status Released),
-    khoảng 3–6 ngày làm việc mỗi ticket. 7/10 ticket vẫn bị tách làm trước 1 tháng và vẫn có cycle
-    time dài hơn nhóm không tách (mean <b>31.85</b> vs <b>21.83</b> ngày làm việc).
+    Qua 2 lần đổi định nghĩa (start=In Progress/end=Released → start=In Progress/end=log cuối →
+    <b>start=log Coding/Test đầu/end=log cuối</b>), mean cycle time giảm dần 32.96 → 28.84 →
+    <b>27.4 ngày làm việc</b>. Một số ticket lệch lớn giữa lúc status đổi "In Progress" và lúc thực
+    sự log Coding/Test đầu tiên — #269360 lùi <b>13 ngày</b>, #272264 lùi <b>5 ngày</b> — cho thấy
+    status ticket không phải lúc nào cũng phản ánh đúng thời điểm bắt đầu code/test thật.
   </div>
 
   <div class="stats">
     <div class="stat accent"><div class="k">Ticket/group</div><div class="v">10</div></div>
-    <div class="stat"><div class="k">Mean</div><div class="v">28.84<small> ngày</small></div></div>
-    <div class="stat"><div class="k">Median</div><div class="v">29.33<small> ngày</small></div></div>
-    <div class="stat"><div class="k">P85</div><div class="v">34.93<small> ngày</small></div></div>
-    <div class="stat"><div class="k">Min – Max</div><div class="v" style="font-size:1.15rem">16.83–39.74</div></div>
+    <div class="stat"><div class="k">Mean</div><div class="v">27.4<small> ngày</small></div></div>
+    <div class="stat"><div class="k">Median</div><div class="v">28<small> ngày</small></div></div>
+    <div class="stat"><div class="k">P85</div><div class="v">35<small> ngày</small></div></div>
+    <div class="stat"><div class="k">Min – Max</div><div class="v" style="font-size:1.15rem">14–40</div></div>
   </div>
 
   <div class="section-head">
     <h2>Chi tiết từng ticket / group</h2>
-    <p>Sắp xếp theo cycle time giảm dần. Thanh biểu diễn tỷ lệ so với ticket dài nhất (39.74 ngày).</p>
+    <p>Sắp xếp theo cycle time giảm dần. Thanh biểu diễn tỷ lệ so với ticket dài nhất (40 ngày).</p>
   </div>
 
   <div class="table-wrap">
@@ -201,7 +201,7 @@ a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; borde
         <tr>
           <th>Ticket gốc</th>
           <th>Loại</th>
-          <th>Bắt đầu</th>
+          <th>Bắt đầu (log Coding/Test)</th>
           <th>Log time cuối</th>
           <th style="text-align:right">Ngày làm việc</th>
           <th style="text-align:right">Ngày lịch</th>
@@ -210,74 +210,74 @@ a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; borde
       </thead>
       <tbody>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267155" target="_blank" rel="noopener"><span class="tid">#267155</span>JP_at0023 Osaka OT comment</a><span class="sub-note">con #267159 · bắt đầu 2026-06-25</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267155" target="_blank" rel="noopener"><span class="tid">#267155</span>JP_at0023 Osaka OT comment</a><span class="sub-note">con #267159</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
           <td>2026-06-25</td><td>2026-08-20</td>
-          <td class="num"><b>39.74</b></td><td class="num">55.74</td>
+          <td class="num"><b>40</b></td><td class="num">56</td>
           <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:100%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267149" target="_blank" rel="noopener"><span class="tid">#267149</span>JP_AT0029 CSV Excel download</a><span class="sub-note">con #267754 · bắt đầu 2026-06-30</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267149" target="_blank" rel="noopener"><span class="tid">#267149</span>JP_AT0029 CSV Excel download</a><span class="sub-note">con #267754</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
           <td>2026-06-30</td><td>2026-08-18</td>
-          <td class="num"><b>34.93</b></td><td class="num">48.93</td>
+          <td class="num"><b>35</b></td><td class="num">49</td>
           <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:88%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/265139" target="_blank" rel="noopener"><span class="tid">#265139</span>JP_AT0060 Nagasaki payroll</a><span class="sub-note">con #268090 · bắt đầu 2026-06-30</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/265139" target="_blank" rel="noopener"><span class="tid">#265139</span>JP_AT0060 Nagasaki payroll</a><span class="sub-note">con #268090</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
-          <td>2026-06-30</td><td>2026-08-18</td>
-          <td class="num"><b>34.83</b></td><td class="num">48.83</td>
-          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:88%"></div></div></td>
+          <td>2026-07-01</td><td>2026-08-18</td>
+          <td class="num"><b>34</b></td><td class="num">48</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:85%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/269360" target="_blank" rel="noopener"><span class="tid">#269360</span>JP_AT0001 mở rộng tính 有給</a><span class="sub-note">không tách · bắt đầu 2026-07-08</span></td>
-          <td><span class="pill nosplit">Không tách</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259352" target="_blank" rel="noopener"><span class="tid">#259352</span>JP_AT0060 Kinki CSV cải sửa</a><span class="sub-note">con #269880</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
           <td>2026-07-08</td><td>2026-08-19</td>
-          <td class="num"><b>29.83</b></td><td class="num">41.83</td>
-          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:75%"></div></div></td>
-        </tr>
-        <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259356" target="_blank" rel="noopener"><span class="tid">#259356</span>JP_AT0029 Kinki leave request</a><span class="sub-note">con #269582 · bắt đầu 2026-07-09</span></td>
-          <td><span class="pill split">Tách 1 ticket</span></td>
-          <td>2026-07-09</td><td>2026-08-20</td>
-          <td class="num"><b>29.83</b></td><td class="num">41.83</td>
+          <td class="num"><b>30</b></td><td class="num">42</td>
           <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:75%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259354" target="_blank" rel="noopener"><span class="tid">#259354</span>JP_AT0060 Kinki template tháng</a><span class="sub-note">con #269877 · bắt đầu 2026-07-10</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259354" target="_blank" rel="noopener"><span class="tid">#259354</span>JP_AT0060 Kinki template tháng</a><span class="sub-note">con #269877</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
           <td>2026-07-10</td><td>2026-08-20</td>
-          <td class="num"><b>28.83</b></td><td class="num">40.83</td>
+          <td class="num"><b>29</b></td><td class="num">41</td>
           <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:73%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259352" target="_blank" rel="noopener"><span class="tid">#259352</span>JP_AT0060 Kinki CSV cải sửa</a><span class="sub-note">con #269880 · bắt đầu 2026-07-09</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259356" target="_blank" rel="noopener"><span class="tid">#259356</span>JP_AT0029 Kinki leave request</a><span class="sub-note">con #269582</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
-          <td>2026-07-09</td><td>2026-08-19</td>
-          <td class="num"><b>28.83</b></td><td class="num">40.83</td>
-          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:73%"></div></div></td>
+          <td>2026-07-14</td><td>2026-08-20</td>
+          <td class="num"><b>27</b></td><td class="num">37</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:68%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259353" target="_blank" rel="noopener"><span class="tid">#259353</span>JP_AT0060 Kinki template ngày</a><span class="sub-note">con #269878 · bắt đầu 2026-07-14</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259353" target="_blank" rel="noopener"><span class="tid">#259353</span>JP_AT0060 Kinki template ngày</a><span class="sub-note">con #269878</span></td>
           <td><span class="pill split">Tách 1 ticket</span></td>
           <td>2026-07-14</td><td>2026-08-19</td>
-          <td class="num"><b>25.95</b></td><td class="num">35.95</td>
+          <td class="num"><b>26</b></td><td class="num">36</td>
           <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:65%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272262" target="_blank" rel="noopener"><span class="tid">#272262</span>JP_AT0060 Kasai payroll fix</a><span class="sub-note">không tách · bắt đầu 2026-07-23</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/269360" target="_blank" rel="noopener"><span class="tid">#269360</span>JP_AT0001 mở rộng tính 有給</a><span class="sub-note">không tách</span></td>
           <td><span class="pill nosplit">Không tách</span></td>
-          <td>2026-07-23</td><td>2026-08-19</td>
-          <td class="num"><b>18.83</b></td><td class="num">26.83</td>
-          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:47%"></div></div></td>
+          <td>2026-07-21</td><td>2026-08-19</td>
+          <td class="num"><b>21</b></td><td class="num">29</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:53%"></div></div></td>
         </tr>
         <tr>
-          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272264" target="_blank" rel="noopener"><span class="tid">#272264</span>JP_AT0060 Yakumo payroll fix</a><span class="sub-note">không tách · bắt đầu 2026-07-24</span></td>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272262" target="_blank" rel="noopener"><span class="tid">#272262</span>JP_AT0060 Kasai payroll fix</a><span class="sub-note">không tách</span></td>
           <td><span class="pill nosplit">Không tách</span></td>
-          <td>2026-07-24</td><td>2026-08-18</td>
-          <td class="num"><b>16.83</b></td><td class="num">24.83</td>
-          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:42%"></div></div></td>
+          <td>2026-07-24</td><td>2026-08-19</td>
+          <td class="num"><b>18</b></td><td class="num">26</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:45%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272264" target="_blank" rel="noopener"><span class="tid">#272264</span>JP_AT0060 Yakumo payroll fix</a><span class="sub-note">không tách</span></td>
+          <td><span class="pill nosplit">Không tách</span></td>
+          <td>2026-07-29</td><td>2026-08-18</td>
+          <td class="num"><b>14</b></td><td class="num">20</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:35%"></div></div></td>
         </tr>
       </tbody>
     </table>
@@ -293,12 +293,12 @@ a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; borde
       <div class="type-row">
         <span class="name">Feature</span>
         <span class="track"><span class="fill" style="width:100%"></span></span>
-        <span class="figs">mean 31.99 · n=7</span>
+        <span class="figs">mean 30.29 · n=7</span>
       </div>
       <div class="type-row">
         <span class="name">Improvement</span>
-        <span class="track"><span class="fill" style="width:67%"></span></span>
-        <span class="figs">mean 21.50 · n=3</span>
+        <span class="track"><span class="fill" style="width:68%"></span></span>
+        <span class="figs">mean 20.67 · n=3</span>
       </div>
     </div>
     <div class="mini-card">
@@ -306,21 +306,22 @@ a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; borde
       <div class="type-row">
         <span class="name">Bị tách</span>
         <span class="track"><span class="fill" style="width:100%;background:var(--split)"></span></span>
-        <span class="figs">mean 31.85 · n=7</span>
+        <span class="figs">mean 31.57 · n=7</span>
       </div>
       <div class="type-row">
         <span class="name">Không tách</span>
-        <span class="track"><span class="fill" style="width:69%"></span></span>
-        <span class="figs">mean 21.83 · n=3</span>
+        <span class="track"><span class="fill" style="width:56%"></span></span>
+        <span class="figs">mean 17.67 · n=3</span>
       </div>
     </div>
   </div>
 
   <div class="footer">
     <span>Chỉ tính quan hệ <code>relates</code> khi tìm ticket con tách tháng (đã chốt với user) — loại quan hệ khác (precedes/blocks) không được gộp.</span>
-    <span>"Log time cuối" = ngày <code>spent_on</code> lớn nhất trong toàn bộ cây con/cháu thật của Redmine (root + ticket tách tháng) có <code>spent_hours &gt; 0</code>. <code>list_time_entries</code> chỉ lọc 1 issue mỗi lần nên đã dùng cách lấy 2000 entry gần nhất của cả project rồi lọc theo id — đủ tin cậy để tìm ngày cuối, không dùng để cộng tổng giờ.</span>
+    <span>"Bắt đầu" = log time sớm nhất trên nhánh <code>CodingPhase</code>/<code>Test</code> (loại nhánh <code>BA・ITCom</code>) bởi 1 trong 7 member trùng field 対応者 của ticket: dao.tran Ja, chi.nguyen Te, hue.dang Te, minh.nguyen Te, hai.nguyen4 Ja, vi.do Ty, huyen.nguyen3 Ja. Lọc <code>list_time_entries</code> theo <code>user_ids</code> (7 người) để tránh bị cắt ở mốc 2000 dòng — đã verify 1129 entry, không truncate.</span>
+    <span>"Log time cuối" = ngày <code>spent_on</code> lớn nhất trong toàn bộ cây con/cháu (không giới hạn nhánh).</span>
     <span>Toàn bộ 10 ticket cùng assignee (タム tam.truong) nên không có breakdown theo member.</span>
     <span>Ngày làm việc = loại Thứ 7/CN, chưa loại ngày lễ VN/JP.</span>
-    <span>Script: <code>data/reports/260821-run-timelog.ps1</code> · Báo cáo Markdown: <code>data/reports/260821-cycle-time.md</code></span>
+    <span>Script: <code>data/reports/260821-run-final.ps1</code> · Báo cáo Markdown: <code>data/reports/260821-cycle-time.md</code></span>
   </div>
 </div>
