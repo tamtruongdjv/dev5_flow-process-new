@@ -92,6 +92,38 @@ scripts/report-ticket.ps1 -TicketId 263411
   (`ensure-ticket-folder.ps1 -TicketId <id> -AutoCreate`) trước.
 - Ghi file `data/reports/ticket-<id>.md`.
 
+## Chất lượng / Hiệu suất (Rework) — `-CheckQuality`
+
+Bổ sung **thêm 1 góc nhìn khác** với phần pipeline BA/Dev/Test ở trên: pipeline chỉ trả lời
+"đã làm đến bước nào", còn `-CheckQuality` trả lời "làm có tốn công sửa lại nhiều không, sửa
+lại vì bug gì, ai đang gánh nhiều nhất". Dùng khi user hỏi rework ratio, ticket nào hay bị
+sửa lại, chất lượng/hiệu suất ticket kiểu đánh giá release.
+
+```powershell
+scripts/report-ticket.ps1 -TicketId 265139 -CheckQuality
+scripts/report-sprint.ps1 -Sprint 260821 -CheckQuality
+```
+
+- **Rework Ratio** = tổng giờ activity `Bug Fix` (cả dev lẫn test, log ở bất kỳ subtask nào)
+  chia cho **tổng giờ đã log trên toàn bộ cây subtask** của ticket (đệ quy nhiều cấp, không
+  chỉ 1 cấp con — khác `Get-RedmineTimeEntriesForIssueTree` của `redmine-kit` chỉ lấy 1 cấp).
+  Dùng đúng tổng giờ thật (khớp `total_spent_hours` Redmine) làm mẫu số — **không** dùng theo
+  cách 1 số sheet RCA baseline đang cộng thiếu hoạt động (vd "FRS Creation" không map vào
+  cột nào) khiến ratio bị tính sai lệch.
+- Ngưỡng mặc định **10%** (`-ReworkThresholdPercent`), theo đúng quy ước team đang dùng
+  trong sheet baseline RCA (mục "Rework Ratio > 10%").
+- Ticket-level: liệt kê từng bug (tracker `Bug`) phát sinh trong cây, giờ fix + người log
+  giờ đó — để trả lời "bug tập trung ở dev/tester nào".
+- Sprint-level (`report-sprint.ps1 -CheckQuality`): chạy quality check cho **từng ticket có
+  folder trong sprint**, tổng hợp thành 1 bảng sort theo Rework % giảm dần + cảnh báo ticket
+  vượt ngưỡng — tương đương 1 bản đánh giá chất lượng/hiệu suất theo release.
+- **Cảnh báo hiệu năng**: mỗi ticket cần duyệt đệ quy toàn bộ subtask con rồi gọi Redmine lấy
+  time entries cho từng subtask — 1 ticket cỡ trung bình (~30-40 subtask) mất vài chục giây.
+  Ở cấp sprint, tổng thời gian chạy tỉ lệ với số ticket trong sprint (có thể vài phút) — nên
+  ưu tiên dùng cho sprint đã đóng/gần release, không chạy liên tục cho sprint đang mở.
+- Không tự điền lại cột `Primary Cause`/`Summary Reason` trên sheet RCA (đó là việc của
+  `redmine-analytics`/người dùng) — script chỉ tính số liệu và liệt kê bug để tham khảo.
+
 ## Sau khi chạy xong
 
 Luôn trình bày lại bảng cho user trong chat (không chỉ nói "đã ghi file") — dùng đúng số
@@ -111,4 +143,7 @@ sửa lại dòng dot-source cho đúng máy bạn.
 - Không tạo folder ticket (dùng `dev5-flow-scaffold`).
 - Không ghi nội dung `requirements.md`/`investigation.md`/`testcases.md` (chờ skill
   BA/Dev/Test tương ứng).
-- Không đánh giá chất lượng nội dung từng file — chỉ báo cáo có/chưa có.
+- Không đánh giá chất lượng **nội dung** từng file `requirements.md`/`investigation.md`/
+  `testcases.md` — phần đó vẫn chỉ báo cáo có/chưa có file. `-CheckQuality` đánh giá
+  **chất lượng effort trên Redmine** (rework ratio, bug), không đọc/chấm nội dung 3 file
+  trên — 2 việc độc lập, đừng nhầm lẫn khi user hỏi "chất lượng ticket".
