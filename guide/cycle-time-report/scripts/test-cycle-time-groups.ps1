@@ -99,6 +99,33 @@ $analysis = Invoke-CycleTimeGroupAnalysis -RootTickets @($root, $rootNoSplit) -U
 Assert-Equal -Actual $analysis.overall.count -Expected 2 -Name 'Invoke-CycleTimeGroupAnalysis: 2 group tinh duoc (khong tinh rootNotDone vi khac sprint filter khong lien quan, chi truyen 2 root)'
 Assert-Equal -Actual $analysis.split_group_count -Expected 1 -Name 'Invoke-CycleTimeGroupAnalysis: 1 group la split (root #2000)'
 
+# --- Test 7: Get-LatestLogDate --------------------------------------------------------
+$logs = @(
+    [pscustomobject]@{ spent_on = '2026-07-01' }
+    [pscustomobject]@{ spent_on = '2026-08-15' }
+    [pscustomobject]@{ spent_on = '2026-07-20' }
+)
+Assert-Equal -Actual (Get-LatestLogDate -TimeEntries $logs) -Expected (Get-Date '2026-08-15') -Name 'Get-LatestLogDate: lay ngay muon nhat trong danh sach'
+Assert-Equal -Actual (Get-LatestLogDate -TimeEntries @()) -Expected '' -Name 'Get-LatestLogDate: mang rong -> null'
+
+# --- Test 8: Get-GroupCycleTime -EndMode LastTimeLog ------------------------------------
+# Dung lai $group (root #2000 + sub #2001) da resolve o Test 2 -- root vao In Progress 2026-07-01,
+# sub vao In Progress 2026-06-10 (som hon) => start van la 2026-06-10 nhu truoc.
+# End KHONG con la ngay Closed cua root (2026-07-20) nua, ma la ngay log time (con/chau) MUON NHAT.
+$timeEntriesRoot2000 = @(
+    [pscustomobject]@{ spent_on = '2026-07-05' }     # log tren chinh ticket goc/con chau no
+    [pscustomobject]@{ spent_on = '2026-07-25' }     # log muon nhat -- SAU CA ngay Closed cu (07-20)
+    [pscustomobject]@{ spent_on = '2026-06-12' }
+)
+$gctLog = Get-GroupCycleTime -Group $group -Unit CalendarDays -EndMode LastTimeLog -TimeEntries $timeEntriesRoot2000
+Assert-Equal -Actual $gctLog.started_at -Expected '06/10/2026 09:00:00' -Name 'Get-GroupCycleTime LastTimeLog: started_at van tu sub (2026-06-10), khong doi so voi mode Status'
+Assert-Equal -Actual $gctLog.ended_at -Expected (Get-Date '2026-07-25') -Name 'Get-GroupCycleTime LastTimeLog: ended_at la ngay log time muon nhat (2026-07-25), KHONG phai ngay Closed cua root (2026-07-20)'
+Assert-Equal -Actual $gctLog.skip_reason -Expected '' -Name 'Get-GroupCycleTime LastTimeLog: khong bi skip'
+
+$gctLogEmpty = Get-GroupCycleTime -Group $group -Unit CalendarDays -EndMode LastTimeLog -TimeEntries @()
+Assert-Equal -Actual $gctLogEmpty.skip_reason -Expected 'no_time_entries' -Name 'Get-GroupCycleTime LastTimeLog: khong co time entry nao -> skip_reason no_time_entries'
+Assert-Equal -Actual $gctLogEmpty.cycle_time -Expected '' -Name 'Get-GroupCycleTime LastTimeLog: khong co time entry -> cycle_time null'
+
 Write-Host ""
 Write-Host "Tong: $script:passCount PASS, $script:failCount FAIL"
 if ($script:failCount -gt 0) { exit 1 } else { exit 0 }
