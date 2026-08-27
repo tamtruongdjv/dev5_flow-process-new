@@ -128,6 +128,23 @@ $gctLogEmpty = Get-GroupCycleTime -Group $group -Unit CalendarDays -EndMode Last
 Assert-Equal -Actual $gctLogEmpty.skip_reason -Expected 'no_time_entries' -Name 'Get-GroupCycleTime LastTimeLog: khong co time entry nao -> skip_reason no_time_entries'
 Assert-Equal -Actual $gctLogEmpty.cycle_time -Expected '' -Name 'Get-GroupCycleTime LastTimeLog: khong co time entry -> cycle_time null'
 
+# --- Test 9: Get-GroupCycleTime -StartMode CodingTestLog + -EndMode LastTimeLog (ban FINAL) ---
+# Gia lap: nguoi goi da tu loc san StartTimeEntries chi gom log tren nhanh CodingPhase/Test boi
+# nguoi Dev/Test (Te/ty/ja) -- o day gia lap 1 log som hon ca ngay In Progress cua sub (2026-06-10),
+# de chung minh StartMode=CodingTestLog KHONG con dua vao status In Progress nua.
+$startEntries = @(
+    [pscustomobject]@{ spent_on = '2026-06-05' }   # som hon In Progress cua sub (06-10)
+    [pscustomobject]@{ spent_on = '2026-06-20' }
+)
+$gctFinal = Get-GroupCycleTime -Group $group -Unit CalendarDays -StartMode CodingTestLog -StartTimeEntries $startEntries -EndMode LastTimeLog -TimeEntries $timeEntriesRoot2000
+Assert-Equal -Actual $gctFinal.started_at -Expected (Get-Date '2026-06-05') -Name 'Get-GroupCycleTime CodingTestLog: started_at tu StartTimeEntries (2026-06-05), KHONG phai tu status In Progress (2026-06-10)'
+Assert-Equal -Actual $gctFinal.ended_at -Expected (Get-Date '2026-07-25') -Name 'Get-GroupCycleTime CodingTestLog: ended_at van la log time muon nhat (2026-07-25)'
+Assert-Equal -Actual $gctFinal.skip_reason -Expected '' -Name 'Get-GroupCycleTime CodingTestLog: khong bi skip'
+
+$gctNoStartEntries = Get-GroupCycleTime -Group $group -Unit CalendarDays -StartMode CodingTestLog -StartTimeEntries @() -EndMode LastTimeLog -TimeEntries $timeEntriesRoot2000
+Assert-Equal -Actual $gctNoStartEntries.skip_reason -Expected 'no_start_time_entries' -Name 'Get-GroupCycleTime CodingTestLog: khong co StartTimeEntries -> skip_reason no_start_time_entries'
+Assert-Equal -Actual $gctNoStartEntries.cycle_time -Expected '' -Name 'Get-GroupCycleTime CodingTestLog: khong co StartTimeEntries -> cycle_time null'
+
 Write-Host ""
 Write-Host "Tong: $script:passCount PASS, $script:failCount FAIL"
 if ($script:failCount -gt 0) { exit 1 } else { exit 0 }
