@@ -23,12 +23,18 @@ Dùng **đúng** các giá trị trên Investigation（dropdown / option có s�
 ### Quy trình Mode B
 
 ```text
-Đọc Sheet Q&A
+0. python scripts/qa_apply_tracker.py status {ticket} — lọc Q# thật sự CẦN ÁP
+   (Q# đã áp trước đó + câu trả lời không đổi → bỏ qua, không đọc lại)
+Đọc Sheet Q&A (chỉ nhóm CẦN ÁP + nhóm "Rejected sau khi đã áp")
   → Resolved hoặc Done + có 回答_JP（hoặc 回答_VN nếu BA chỉ định）→ update requirements.md
   → New hoặc Doing → bỏ qua
   → Rejected → rà REQ; gỡ / không apply nội dung liên quan câu hỏi đó
   → Answer mơ hồ → cảnh báo BA; không update REQ
+Sau khi ghi requirements.md xong:
+  python scripts/qa_apply_tracker.py mark {ticket} --q <id>… --req <id>…
 ```
+
+**Vì sao cần bước 0/cuối (chốt BA 2026-08-25, #273969):** ticket nhiều Q&A, Status có thể đổi qua lại (BA/JP mở lại Doing rồi Resolved lần 2…) — đọc lại **toàn bộ** Sheet mỗi lần Mode B dễ bỏ sót hoặc áp trùng nội dung đã có. `qa_apply_tracker.py` lưu hash câu trả lời theo Q# vào `.skill-state.json` (sidecar nội bộ, **không** đụng `requirements.md`/`qa-proposed.md`/Sheet) — chỉ Q# có câu trả lời **mới hoặc đã đổi** so với lần áp gần nhất mới cần đọc lại. Chi tiết: `qa_apply_tracker.py` docstring + `fail-cases.md`.
 
 Sau khi apply REQ thành công: **giữ** Status **Done**（hoặc Resolved → Done nếu team quy ước）— chỉ dùng giá trị trong pulldown: **New, Doing, Resolved, Done, Rejected**.
 

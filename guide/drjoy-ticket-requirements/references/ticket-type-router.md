@@ -11,7 +11,7 @@
 | -------- | ------- | -------------- | ------ |
 | Feature / 開発 / 改修 / 追加 | **Dev** | `requirements-template.md` + Q&A | `requirements.md` + tab `1.REQ` + tab `2b` |
 | Bug / 不具合 / 障害 | **Bug** | `bug-template.md` | Sheet `1.VN_Report` 1.1+1.2 (+ mục 2 có điều kiện) |
-| Không chắc | — | Ghi BA-ONLY | **confirm BA** |
+| Không chắc | — | Ghi `meta.md` + **confirm BA** | — |
 
 Payroll text → thêm [`payroll-req-mode.md`](payroll-req-mode.md) (heuristic; không chắc → confirm BA).
 

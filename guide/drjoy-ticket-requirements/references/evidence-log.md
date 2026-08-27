@@ -5,6 +5,8 @@
 > trên ticket Redmine thật + Sheet thật — không phải giả lập, không phải chỉ unit test.
 > Cách verify mỗi lần: đọc lại Sheet qua API thô (`textFormatRuns`, `dataValidation`, `columnMetadata`),
 > không chỉ tin log CLI — vì đã có tiền lệ log báo "thành công" trong khi dữ liệu thật bị lệch (#273663, 2026-08-19).
+>
+> **Rà soát 2026-08-27:** đã gỡ **Log #4** cũ (`#276987` payroll Hướng A) — ticket đó là **AI Skill Test** (không phải ticket thật, trái tôn chỉ file này), timing đã tự đánh dấu "không dùng làm mẫu skill" (downtime mạng), và đã bị **Log #11** (`#276888`, ticket thật, cùng pattern) thay thế hoàn toàn. Bài học "viết nhầm khung Hiện tại/Update ở Hướng A" chuyển sang [`fail-cases.md`](fail-cases.md) FC-09. Số thứ tự **không đánh lại** (giữ nguyên Log #1–3, #5–11) để không phá cross-reference ở `timing-log.md`/`impact-log.md`.
 
 ---
 
@@ -49,20 +51,6 @@
 | **Agent wall-clock** | **~3 phút**（11:09:18→11:11:48 JST）— xem `timing-log.md` |
 | **BA review (touch time)** | **~5 phút** — BA tự báo sau Log #3; nội dung đúng, chỉnh format/ngắn gọn (5 điểm review 2026-08-21) |
 | **Số vòng sửa cần** | **1** — BA review → sửa REQ#1/#2 (bỏ bullet thừa, tách bullet, thống nhất phạm vi, cập nhật rule skill §Viết ngắn gọn) |
-
----
-
-## Log #4 — Mode A payroll **Hướng A**（overview REQ + spec link）
-
-| | |
-| - | - |
-| **Ngày** | 2026-08-21 |
-| **Ticket** | [#276987](https://redmine.famishare.jp/issues/276987) — AI Skill Test, 和歌山県立医科大学 給与連携開発, Profile **L**（~210 item spec） |
-| **Trigger** | BA lệnh Mode A + đo thời gian |
-| **Hành động** | Router payroll Hướng A → REQ **y hệt #265139** (3 dòng ngắn) + Reference 1 link spec + 2 Q&A |
-| **Kỳ vọng** | REQ không Hiện tại/Update; không copy cột lương; validate PASS (payroll exception) |
-| **Kết quả thật** | Lần 1: REQ sai format (Hiện tại/Update) — BA chỉnh lại theo #265139 · Lần 2: `validate_requirements.py` PASS · sync `1.REQ` khớp · timing gen thực **~4–5 phút** (BA xác nhận; ~4–5 phút mất mạng không tính) |
-| **Agent wall-clock phiên** | 12:16→12:25 JST (**~9 phút** bao gồm downtime mạng — **không** dùng làm mẫu skill) |
 
 ---
 
@@ -113,7 +101,82 @@
 
 ---
 
-## Ý nghĩa cho việc chấm điểm
+## Log #8 — Mode A hoàn tất bước còn dang dở: sync Q&A JP lên tab `2.Q&A` gộp（sau khi REQ đã Preview Gate OK từ hôm trước）
+
+| | |
+| - | - |
+| **Ngày** | 2026-08-25 (Mode A draft + Preview Gate gốc: 2026-08-24) |
+| **Ticket** | [#277857](https://redmine.famishare.jp/issues/277857) — AI Skill Test, AT0073 年間出勤簿 8 điểm cải chỉnh, BV 北海道大学病院, Profile **L**, Nhánh B |
+| **Trigger** | BA lệnh「Dùng skill phân tích tiếp ticket #277857, đo thời gian + evidence」— khi mở lại thấy `requirements.md`/`qa-proposed.md` đã ghi + `1.REQ` đã sync từ 2026-08-24, nhưng tab `2.Q&A` trên Investigation **chưa** có nội dung (chỉ có header + số thứ tự trống) |
+| **Hành động** | Không lặp lại Phase A/B/C (đã xong hôm trước, có `meta.md` + `.skill-state.json`) — verify state hiện tại (`validate_requirements.py`, `validate_qa.py`, `check_md_sheet_sync.py`) rồi chỉ chạy nốt bước ghi 10 câu `質問_JP` vào tab `2.Q&A` (gộp — để trống `質問_VN` theo `investigation-qa-sync.md` §Tab Q&A) + `color_qa_priority.py` |
+| **Kỳ vọng** | `validate_requirements.py` PASS trước; `validate_qa.py` PASS/WARN-only trước khi ghi Sheet; tab gộp chỉ ghi cột JP; High tô đỏ sau `color_qa_priority.py` |
+| **Kết quả thật (verify qua API thô)** | `validate_requirements.py` → **PASS (0 warning)** · `validate_qa.py` → **PASS (1 warning)** — lặp mẫu kết câu 「てよいですか」ở Q6/Q7 (WARNING, không chặn ghi Sheet) · `check_md_sheet_sync.py` → **OK khớp hoàn toàn** (8 REQ, không lệch) · `list_sheets` xác nhận Investigation chỉ có tab gộp `2.Q&A` (không có `2a`/`2b`) → đúng nhánh "gộp" · `update_sheet_values` ghi `'2.Q&A'!B3:N12` — 10 hàng × 13 cột (130 ô), cột `質問_VN` để trống đúng rule, `スターテス` = `New` cả 10 hàng · `color_qa_priority.py` in `"to mau 10 o Priority tren tab '2.Q&A'"` |
+| **Agent wall-clock (bước còn lại, không tính Mode A gốc hôm trước)** | **~2 phút 40 giây**（12:39:33→12:42:13 JST — đọc 5 file reference bắt buộc + get_issue Redmine + verify 3 script + ghi Sheet + tô màu） |
+| **Số vòng sửa cần** | **0** — không phải chạy lại Mode A, chỉ hoàn tất đúng 1 bước còn thiếu, không phát sinh lỗi mới |
+| **Giới hạn cần biết khi chấm** | Đây **không phải** mẫu Mode A đầy đủ end-to-end (đã tách thành 2 lượt: draft+Preview Gate hôm 2026-08-24 ~9′05″ theo `meta.md`, sync Q&A hôm sau ~2′40″) — không cộng gộp 2 số này thành 1 mẫu "Mode A ~12 phút" vì có khoảng nghỉ giữa 2 lượt (không phải làm liên tục); ghi tách để không làm sai lệch bảng median Profile L |
+
+---
+
+## Log #9 — Sửa đa dạng hoá mẫu kết câu Q&A sau WARNING (#277857)
+
+| | |
+| - | - |
+| **Ngày** | 2026-08-25 |
+| **Ticket** | [#277857](https://redmine.famishare.jp/issues/277857) |
+| **Trigger** | Sau Log #8, `validate_qa.py` báo WARNING「Q6, Q7 lặp cùng 1 cách kết câu hỏi «てよいですか。»」— BA lệnh「Sửa đa dạng hoá luôn đi」 |
+| **Hành động** | Đổi kết câu Q6 (`…優先してよいですか` → `…優先して問題ないですか`) và Q7 (`…進めてよいですか` → `…進めるという認識で合っていますか`) theo bảng mẫu đa dạng ở `writing-rules.md` §Trình bày câu hỏi JP; sửa `qa-proposed.md` trước, chạy `validate_qa.py` lại, rồi mới ghi đè `'2.Q&A'!K8:K9` trên Sheet cho khớp |
+| **Kết quả thật** | `validate_qa.py` → **PASS (0 warning)**（từ 1 warning xuống 0）· `update_sheet_values` ghi đúng 2 ô K8, K9 (2 hàng × 1 cột) — không đụng cột/hàng khác |
+| **Agent wall-clock** | **Không có mốc bắt đầu tách riêng** (BA lệnh ngay sau khi Log #8 kết thúc 12:42:13, xen giữa có 1 câu hỏi ngoài luồng không liên quan ticket) — hoàn tất lúc **12:47:09 JST**. Cận trên thô (12:42:13→12:47:09) ≈ **~5 phút**, **không** dùng làm mẫu chuẩn vì lẫn thời gian chờ giữa các lượt chat, không phải thời gian agent xử lý liên tục |
+| **Số vòng sửa cần** | **0** — sửa đúng theo WARNING nêu, không phát sinh lỗi mới |
+
+---
+
+## Log #10 — Mode B nhiều vòng 追記 + áp dụng feedback sửa preview (#269855, 2026-08-26)
+
+| | |
+| - | - |
+| **Ngày** | 2026-08-26 |
+| **Ticket** | [#269855](https://redmine.famishare.jp/issues/269855) — AT0001/AT0000/AP9014, 2 REQ, cả 2 Status **In Progress** (`locked: false`) |
+| **Trigger** | BA lệnh「Phân tích ticket này」— agent phát hiện đã có Mode A từ trước (2026-08-14~21), Sheet `2.Q&A` có Q1 (Done, nhiều vòng 追記 05-25→08-26) + Q2 (Done, đã áp trước đó nhưng chưa từng đánh dấu qua `qa_apply_tracker.py`) |
+| **Hành động** | Đọc toàn bộ thread Q1 (nhiều đoạn 追記 chồng lên nhau trong cùng 1 cell JP lẫn VN) → trích đúng quyết định **cuối cùng** (không phải đoạn đầu); phát hiện lỗi cũ trong REQ draft (`Y` = "số lượng request" — sai, đúng phải là "số ngày/giờ đang request" theo tooltip khách viết); preview diff cho BA trước khi ghi (Preview Gate) → BA yêu cầu sửa 3 điểm về câu chữ (rõ nghĩa "tab không đủ điều kiện setting", đổi "cấu hình" → "setting", bỏ câu thừa "Mobile không hỗ trợ tooltip" + mô tả lại 2 dòng title/text theo đúng design đã trao đổi) → áp lại đúng 3 điểm, ghi file |
+| **Kết quả thật** | `validate_requirements.py` → PASS (0 warning) · `sync_req_to_sheet.py` → khớp `1.REQ` (2 REQ, 4 ref docs, thêm 1 Reference Documents mới) · `check_md_sheet_sync.py` (gọi trực tiếp qua Python, không chỉ tin log) → `(True, [])` · `qa_apply_tracker.py mark 269855 --q 1 2 --req 1 2` → đánh dấu thành công, `status` sau đó trả về "CẦN ÁP: không có" |
+| **Agent wall-clock (áp feedback BA → ghi xong, không tính vòng đọc+preview đầu)** | **~57 giây** (17:50:25→17:51:22 JST) — chỉ đo được đoạn "sửa theo 3 comment BA + validate + sync + mark + cập nhật qa-proposed.md/meta.md"; **không đo được** thời gian BA đọc preview + viết 3 comment (phía BA, ngoài tầm agent) |
+| **Số vòng sửa cần** | **1** (đúng 3 điểm BA nêu, áp đúng lần đầu, không phát sinh lỗi mới sau khi sửa) |
+| **Giới hạn cần biết khi chấm** | Không có timestamp cho toàn bộ phiên Mode B (từ lúc BA gõ "Phân tích ticket này" đến lúc preview sẵn sàng) — chỉ đo được đoạn cuối (áp revision). Không nên suy rộng con số ~57s thành "Mode B nhiều Q&A luôn nhanh" — ticket này Q1 có ~10 vòng 追記 phải đọc kỹ mới trích đúng quyết định cuối, phần đó tốn thời gian đọc hiểu nhiều hơn phần ghi file. |
+
+---
+
+## Log #11 — Mode A payroll Hướng A, ticket thật (#276888, 2026-08-27) — phân biệt với ticket AI Skill Test #276987 cùng bệnh viện
+
+| | |
+| - | - |
+| **Ngày** | 2026-08-27 |
+| **Ticket** | [#276888](https://redmine.famishare.jp/issues/276888) — AI Skill Test **không** phải prefix ở đây; đây là ticket **production thật** 「JP_AT0060_【和歌山県立医科大学】給与連携開発」, Profile **L** |
+| **Trigger** | BA lệnh「Phân tích ticket #276888」+ đưa link spec tính lương (khác với link trong chính Description ticket trên Redmine) + yêu cầu đo thời gian |
+| **Hành động** | Router → subject có `給与連携開発` → Hướng A (heuristic §A `payroll-req-mode.md`); verify Investigation `1.REQ`/`2.Q&A` trống (Nhánh B) qua Sheets API; tìm thấy ticket `#276987` (cùng bệnh viện) đã làm trước đó nhưng là **AI Skill Test** — dùng làm mẫu format, không copy nội dung mù quáng; verify sheet spec BA đưa đúng là file thật của #276888 (`list_sheets` → title spreadsheet = `#276888_JP_AT0060_Tính lương Wakayama`, khớp số ticket) trước khi đưa vào Reference; check tab `Điều kiện chung` — rỗng, xác nhận officeId/prefix chưa có sẵn trong spec → cần hỏi JP; preview REQ + Q&A đề xuất (Q1 officeId, Q2 prefix) cho BA — BA lệnh **bỏ phần Q&A**, tự hỏi JP riêng → chỉ ghi REQ + Reference, `qa-proposed.md` ghi lại 2 điểm còn mở dạng bảng tham khảo (không tạo Q trên Sheet) |
+| **Kết quả thật** | `validate_requirements.py` → PASS (0 warning) · `sync_req_to_sheet.py` → khớp `1.REQ` (3 REQ, 1 ref doc) · verify độc lập qua `check_md_sheet_sync.check()` → `(True, [])` · **Không** ghi gì lên tab `2.Q&A` (đúng lệnh BA — khác mọi ticket trước, lần đầu Mode A payroll Hướng A **không kèm Q&A**) |
+| **Agent wall-clock (toàn bộ, Start → ghi/sync xong sau BA OK)** | **~7 phút 51 giây** (15:01:42→15:09:33 JST) — gồm cả bước đọc ticket #276987 làm tham chiếu + verify chéo file spec đúng ticket, không chỉ riêng thao tác ghi |
+| **Số vòng sửa cần** | **1** — BA yêu cầu bỏ Q&A khỏi preview gốc, agent áp đúng, không phát sinh lỗi khác |
+| **Giới hạn cần biết khi chấm** | Mẫu **payroll Hướng A không Q&A** — khác mẫu payroll có Q&A trước đó (`#276987`, ticket AI Skill Test — xem `fail-cases.md` FC-09, không còn giữ làm Log riêng vì ticket giả + timing tự đánh dấu không dùng được). Không nên gộp 2 loại (có/không Q&A) khi tính trung bình timing, vì bước Q&A (gen + validate + sync + color) vốn chiếm một phần thời gian đáng kể. |
+
+---
+
+## Guard máy — bằng chứng chặn sửa ngoài phạm vi (FC-07)
+
+| | |
+| - | - |
+| **Script** | `scripts/test_update_column.py` — 6 test case guard `--allow-req` |
+| **Chạy** | `python scripts/run_all_tests.py` → section `test_update_column.py` PASS |
+| **Kịch bản chặn** | REQ#2 đổi Description nhưng **không** khai `--allow-req 2` → `violations == ["2"]`, sync **không ghi Sheet** (exit 4) |
+| **Kịch bản cho phép** | REQ đổi **nằm trong** `--allow-req` → không vi phạm |
+| **REQ chưa Approved** | Đổi Description lần đầu sau Q&A → guard **không** chặn (không cần `--allow-req`) |
+| **Liên hệ ticket thật** | FC-07 #273663 — find & replace hàng loạt sửa nhầm REQ#1–5; guard thêm sau sự cố |
+
+Đây là **bằng chứng máy** (unit test fixture), bổ sung cho Log #2 (chạy đúng phạm vi, chưa kích hoạt chặn vì không vi phạm).
+
+---
+
+## Ý nghĩa cho việc audit vận hành
 
 - Cả 2 luồng chính của Mode B (REQ chưa chốt / REQ đã chốt) đều có bằng chứng **chạy trên dữ liệu thật**, không phải kịch bản dựng. Log #3 là mẫu thứ 2 cho luồng **chưa Approved**（cùng pattern Log #1）, thêm bằng chứng **lọc Q từng phần** (Done vs New) và **timing Mode B đo bằng đồng hồ phiên**.
 - Log #1 và Log #3 chạy đúng ngay lần đầu (0 vòng sửa). Log #2 sau khi chạy xong vẫn còn **2 lỗi nhỏ** BA phải tự phát hiện (header không bold; áp thuật ngữ mới chưa triệt để trong bullet vừa viết) — đã sửa cả 2, nhưng đúng nghĩa là **skill không tự phát hiện được**, BA phải xem kỹ Sheet mới thấy. Không nên làm tròn thành "0 vòng sửa" cho Log #2.

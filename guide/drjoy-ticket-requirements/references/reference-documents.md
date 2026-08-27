@@ -17,14 +17,14 @@
 
 ## Nguồn link（thứ tự ưu tiên — chốt BA 2026-08-07）
 
-1. **Design Figma / mockup / slide** BA ghi trong subject hoặc khối BA-ONLY（`Spec` row）
+1. **Design Figma / mockup / slide** BA ghi trong subject / Redmine / `meta.md`
 2. **Ticket Redmine đã Released, liên quan trực tiếp** — cùng pattern / có khả năng đối ứng tương tự（vd. #262274 tham chiếu UI đã release）
 3. **Payroll:** link spec tính lương chi tiết（[`payroll-req-mode.md`](payroll-req-mode.md)）
 4. **SRS repo**（chỉ khi BA gắn link Doc/Sheet chính thức — không thay bằng path nội bộ trừ khi ticket trỏ rõ）
 
 **Không** thêm link trùng URL. **Không** thêm link Investigation / Redmine ticket của chính ticket đang phân tích vào mục 2.
 
-**Không** thêm link **Group Thread trao đổi CS / nội bộ** (vd. link `app.drjoy.jp/gr/...` dẫn tới thread yêu cầu) — đây là nguồn phát sinh ticket, không phải tài liệu tham chiếu kỹ thuật cho Dev/TE. Nếu BA cần lưu vết nguồn yêu cầu, ghi trong khối `BA-ONLY`, không đưa vào mục 2 handoff.
+**Không** thêm link **Group Thread trao đổi CS / nội bộ** (vd. link `app.drjoy.jp/gr/...` dẫn tới thread yêu cầu) — đây là nguồn phát sinh ticket, không phải tài liệu tham chiếu kỹ thuật cho Dev/TE. Nếu BA cần lưu vết nguồn yêu cầu, ghi trong `meta.md`, không đưa vào mục 2.
 
 ---
 
@@ -128,11 +128,9 @@ Ghi **ngắn, tiếng Việt hoặc JP+VN**, mô tả **nội dung file** — kh
 
 ---
 
-## Handoff team VN（Mode B）
+## Handoff
 
-Mục 2 **giữ lại** trong file handoff（không thuộc BA-ONLY）— team Dev/TE cần link design/spec.
-
-Khối **BA-ONLY**（intro, mapping slide chi tiết）vẫn gỡ khi handoff; **mục 2 không gỡ**.
+Mục 2 **giữ lại** — team Dev/TE cần link design/spec. Ghi chú nội bộ BA (nếu có) nằm ở `meta.md` / `qa-proposed.md`, **không** trong `requirements.md`.
 
 ---
 

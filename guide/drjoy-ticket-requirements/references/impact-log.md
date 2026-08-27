@@ -1,15 +1,28 @@
 # Ghi nhận hiệu quả (impact log) — drjoy-ticket-requirements
 
-**Nguồn:** tác giả/BA sử dụng skill tự báo cáo + số đo phiên thật (`timing-log.md`, `evidence-log.md`) — **CHƯA audit độc lập bên thứ ba**. Coi là ước lượng có cơ sở theo rubric `skill-review`; người chấm có thể áp hệ số an toàn.
+**Phương pháp đo (đọc trước khi dùng số dưới đây):**
 
-## Số liệu đã có (2026-08-21)
+| Thành phần | Cách lấy |
+| ---------- | -------- |
+| Agent wall-clock | Timestamp Start→End trong transcript hoặc `Get-Date` phiên (`timing-log.md`) |
+| BA review (touch) | BA tự báo sau khi xem preview/Sheet — **không** gộp thời gian chờ khách |
+| Làm tay (baseline) | Ước lượng nội bộ BA trước khi có skill — **~2–3 giờ** Mode A M, **~30–60 phút** Bug S |
+| Tiết kiệm/ticket | Baseline − agent − BA review (xem phép tính mẫu §dưới) |
+| Verify output | `validate_*.py` PASS + sync in `da doc lai Sheet — khop` + `evidence-log.md` |
+
+**Nguồn:** tác giả/BA + số đo phiên thật — **CHƯA audit độc lập bên thứ ba**. Reviewer có thể áp hệ số an toàn 0.7–0.85 nếu cần.
+
+## Số liệu đã có (cập nhật 2026-08-27)
 
 | Pha | Agent (wall-clock) | BA review (touch time) | Ticket mẫu |
 | --- | ------------------ | ---------------------- | ---------- |
 | Mode A — Profile **M** (Dev) | **~7 phút** | ~5–10 phút (quan sát BA) | #272614, #276997 |
 | Mode A — Profile **S** (Bug) | **~9 phút** draft (#273987) · **~10 phút** gen+review (#250743) | **~15–20 phút** (#273987, 3 vòng) · **~10 phút** tổng (#250743, BA báo) | #273987 Log #6 · #250743 Log #7 |
-| Mode A — Profile **L** (Payroll Hướng A) | **~4–5 phút** | 1 vòng sửa format REQ | #276987 Log #4 |
+| Mode A — Profile **L** (Payroll Hướng A, có Q&A) | **~4–5 phút** | 1 vòng sửa format REQ | #276987 (ticket test — xem `fail-cases.md` FC-09) |
+| Mode A — Profile **L** (Payroll Hướng A, không Q&A — BA lệnh bỏ) | **~7 phút 51 giây** | 1 vòng (bỏ Q&A khỏi preview) | #276888 Log #11 (ticket thật) |
+| Mode A — Profile **L** (Dev thường, nhiều REQ/Q&A) | **~9 phút 05 giây** tới Preview | chưa đo tách riêng | #277857 Log #8 |
 | Mode B — REQ chưa Approved, Q một phần Done | **~3 phút** | **~5 phút** (BA tự báo) | #272614 Log #3 |
+| Mode B — REQ chưa Approved, chỉ bước áp revision sau feedback | **~57 giây** | không đo được (phía BA) | #269855 Log #10 |
 | Mode B — REQ Approved + cột Update | vài phút (chưa đo stopwatch đủ) | chưa đo đủ | #273663 Log #2 |
 
 **Làm tay ước lượng (không skill):** ticket Dev profile M có slide/SRS → **~2–3 giờ** draft REQ + Q&A JP + sync Sheet (BA nội bộ ước lượng). Bug profile S → **~30–60 phút** soạn 1.1+1.2+2 + layout Sheet.
@@ -37,12 +50,14 @@ Out of scope TG: thời gian chờ khách trả lời Q&A (ngày–tuần).
 ## Việc còn lại trước khi nộp hub
 
 1. ~~Điền tần suất ticket/tháng~~ — **đã có:** 3–12 Dev/tháng (xem trên).
-2. ~~Thêm **≥2 ticket Mode A S/M** có Start/End~~ — **đã có:** #272614, #276997 (M), #273987 (S Bug), #276987 (L).
+2. ~~Thêm **≥2 ticket Mode A S/M** có Start/End~~ — **đã có:** #272614, #276997 (M), #273987 (S Bug), #276987/#276888 (L).
 3. ~~Thêm nhánh **Bug** Mode A~~ — **đã có:** Log #6 (#273987).
-4. (Tùy chọn) Backfill **Mode B timing** stopwatch đủ cho #273663.
-5. (Tùy chọn) Thêm **Preview Gate có vòng sửa BA** làm evidence (hiện #276997 = 0 vòng sau OK).
-6. ~~Đóng gói local~~ — **đã có** `drjoy-ticket-requirements.skill` + sync `skill-package/` + `roles/comtor-ba/hang.pham/` (2026-08-21). Còn: generalize sync script nếu còn hardcode; PR hub + `MEMBERS.md`.
-7. Sau ≥5 ticket timing sạch → tính lại min/max/median — **đủ 5 mẫu Mode A** (#272614, #273987, #276987, #276997 + pilot); median agent Mode A M ≈ **~7 phút**.
+4. (Tùy chọn) Backfill **Mode B timing** stopwatch đủ cho #273663 — **REQ Approved + cột Update vẫn chỉ 1 mẫu, guard thực chặn 1 vi phạm vẫn chỉ có kịch bản dựng tay** — gap lớn nhất hiện tại, cần ticket thật tiếp theo.
+5. ~~Thêm **Preview Gate có vòng sửa BA** làm evidence~~ — **đã có:** #269855 Log #10 (1 vòng sửa 3 điểm câu chữ sau preview).
+6. ~~Đóng gói local~~ — **đã có** `drjoy-ticket-requirements.skill` + sync các bản copy (2026-08-21). ~~Generalize sync~~ — **đã có**: bỏ `TICKETS` hardcode; dùng `docs/tickets/{id}/sheet.json`. Còn: PR hub + `MEMBERS.md`.
+7. ~~Bảng min/median/max~~ — **đã có** trong `timing-log.md` §Tổng hợp median (cập nhật 2026-08-27 tới Log #11; n nhỏ; cập nhật khi có mẫu mới).
+8. ~~Checklist handoff + examples + `run_all_tests.py`~~ — **đã có** (P0 additive 2026-08-21; không đổi rule Mode A/B).
+9. **Chưa có evidence timing cho ticket #273969** (nhiều lượt Mode B thật, phiên 2026-08-25/26) — không có mốc `date`/`Get-Date` ghi lại tại thời điểm làm, không backfill hồi tố được. Với ticket có nhiều lượt sửa tương tự sau này: nhớ chạy `date`/`Get-Date` **trước khi bắt đầu** mỗi lượt, kể cả khi BA chưa yêu cầu đo — tránh lặp lại thiếu sót này.
 
 ## Lịch sử ticket thật (rút gọn)
 
@@ -51,7 +66,10 @@ Out of scope TG: thời gian chờ khách trả lời Q&A (ngày–tuần).
 | #272614 | A + B | timing đầy đủ; Log #3 Mode B; 1 vòng BA sửa format REQ |
 | #273987 | A (Bug test) | Log #6; clone #258633; 3 vòng BA; `bug-template.md` |
 | #250743 | A (Bug prod) | Log #7; ticket thật; 1.1+1.2+**1.3**; ~10′ gen+review (BA báo); rule `insert_sheet_rows` |
-| #276987 | A (Payroll L) | Log #4; 1 vòng sửa format Hướng A |
-| #276997 | A (M) | Log #5; điều tra sạch + Preview Gate; 0 vòng sau OK |
-| #269855, #273663, #273969 | A/B (artifact) | timing một phần — backfill nếu cần |
-| #269855, #273663 | B | evidence-log Log #1, #2 |
+| #276987 | A (Payroll L, **ticket test**) | Không còn Log riêng — xem `fail-cases.md` FC-09; đã bị #276888 thay thế |
+| #276888 | A (Payroll L, ticket thật) | Log #11; không Q&A theo lệnh BA; ~7′51″ |
+| #276997 | A (M, ticket test) | Log #5; điều tra sạch + Preview Gate; 0 vòng sau OK |
+| #277857 | A (L, ticket test) | Log #8/#9; 8 REQ + 10 Q&A; 2 lượt tách rời (draft + sync Q&A hôm sau) |
+| #269855 | A + B | Log #1 (B đầu), Log #10 (Mode B nhiều vòng 追記 + revision BA) |
+| #273663 | B | Log #2 — REQ Approved + cột Update; guard thực chặn vẫn chỉ kịch bản dựng tay |
+| #273969 | B (nhiều lượt) | **Không có timing evidence** — thiếu mốc đo tại thời điểm làm |

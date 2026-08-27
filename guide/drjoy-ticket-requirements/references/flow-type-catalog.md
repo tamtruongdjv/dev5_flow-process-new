@@ -19,7 +19,7 @@
 | 残業 / OT / 事前残業 / 休日出勤 | **OT-WORK** | AT0024C/D |
 | Chỉ sửa MSG / validate 1 MH | **UI-MSG-ONLY** | Hotfix nhỏ |
 
-**Không chắc type** → ghi BA-ONLY; chạy thêm **REQ-APPROVAL** + **EXPORT-FILTER**（hay thiếu nhất）+ grep SRS rộng.
+**Không chắc type** → ghi `meta.md` + confirm BA; chạy thêm **REQ-APPROVAL** + **EXPORT-FILTER**（hay thiếu nhất）+ grep SRS rộng.
 
 ---
 

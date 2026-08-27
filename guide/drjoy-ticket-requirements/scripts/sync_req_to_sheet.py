@@ -28,16 +28,16 @@ SCOPES = [
 
 # Longer phrases first. Skip if already followed by （
 JP_VN: list[tuple[str, str]] = [
-    ("失効後の休暇取得", "失効後の休暇取得（nghỉ sau khi hết hiệu lực）"),
-    ("失効後の使用（全体管理者のみ取得可能）", "失効後の使用（全体管理者のみ取得可能）（sử dụng sau hết hiệu lực — chỉ Admin FP12 All）"),
-    ("失効済の休暇を消化する申請が含まれています。このまま承認してよろしいですか？", "失効済の休暇を消化する申請が含まれています。このまま承認してよろしいですか？（Request có tiêu thụ quỹ đã hết hiệu lực. Tiếp tục approve?）"),
+    ("失効後の休暇取得", "失効後の休暇取得（nghỉ sau khi thu hồi）"),
+    ("失効後の使用（全体管理者のみ取得可能）", "失効後の使用（全体管理者のみ取得可能）（sử dụng sau thu hồi — chỉ Admin FP12 All）"),
+    ("失効済の休暇を消化する申請が含まれています。このまま承認してよろしいですか？", "失効済の休暇を消化する申請が含まれています。このまま承認してよろしいですか？（Request có tiêu thụ quỹ đã thu hồi. Tiếp tục approve?）"),
     ("有効期限切れ（未失効）", "有効期限切れ（未失効）（hết hạn hiệu lực nhưng chưa 失効）"),
     ("申請中の休暇日数累計：〇日", "申請中の休暇日数累計：〇日（tổng ngày nghỉ đang request：〇 ngày）"),
     ("残日数は〇日", "残日数は〇日（số ngày còn lại：〇 ngày）"),
-    ("直近の失効日数", "直近の失効日数（số ngày hết hiệu lực gần nhất）"),
+    ("直近の失効日数", "直近の失効日数（số ngày thu hồi gần nhất）"),
     ("有給取得日数", "有給取得日数（số ngày nghỉ có lương đã lấy）"),
-    ("失効済残数", "失効済残数（số dư quỹ đã hết hiệu lực）"),
-    ("失効設定", "失効設定（setting hết hiệu lực）"),
+    ("失効済残数", "失効済残数（quỹ còn lại đã thu hồi）"),
+    ("失効設定", "失効設定（setting thu hồi）"),
     ("申請対象日", "申請対象日（ngày target date của request）"),
     ("所属管理者", "所属管理者（Admin FP12 Limited）"),
     ("有効期間中", "有効期間中（trong khoảng hiệu lực）"),
@@ -45,7 +45,7 @@ JP_VN: list[tuple[str, str]] = [
     ("有効期限", "有効期限（hạn hiệu lực）"),
     ("代理申請", "代理申請（request hộ）"),
     ("申請種類", "申請種類（loại request）"),
-    ("休暇残数", "休暇残数（số dư nghỉ）"),
+    ("休暇残数", "休暇残数（quỹ còn lại）"),
     ("休暇履歴", "休暇履歴（lịch sử nghỉ）"),
     ("休暇管理", "休暇管理（quản lý nghỉ）"),
     ("休暇申請", "休暇申請（request nghỉ）"),
@@ -56,11 +56,11 @@ JP_VN: list[tuple[str, str]] = [
     ("非承認", "非承認（unapprove / hủy approve）"),
     ("却下", "却下（reject request）"),
     ("付与分", "付与分（quỹ cấp）"),
-    ("失効済", "失効済（đã hết hiệu lực）"),
-    ("未失効", "未失効（chưa hết hiệu lực）"),
-    ("失効分", "失効分（phần quỹ đã hết hiệu lực）"),
-    ("失効後", "失効後（sau khi hết hiệu lực）"),
-    ("失効", "失効（hết hiệu lực）"),
+    ("失効済", "失効済（quỹ đã 失効）"),
+    ("未失効", "未失効（chưa 失効）"),
+    ("失効分", "失効分（phần quỹ đã thu hồi）"),
+    ("失効後", "失効後（sau khi thu hồi）"),
+    ("失効", "失効（Thu hồi）"),
     ("対象日", "対象日（Target date）"),
     ("基準日", "基準日（ngày tiêu chuẩn）"),
     ("操作｜備考", "操作｜備考（Thao tác｜Ghi chú）"),
@@ -82,7 +82,7 @@ JP_VN: list[tuple[str, str]] = [
     ("該当日", "該当日（Target date）"),
     ("申請日", "申請日（ngày request）"),
     ("有効期間", "有効期間（khoảng hiệu lực）"),
-    ("失効日", "失効日（ngày hết hiệu lực）"),
+    ("失効日", "失効日（ngày thu hồi）"),
     ("増減（日）", "増減（日）（tăng giảm / ngày）"),
     ("付与", "付与（cấp quỹ）"),
     ("ダウンロード", "ダウンロード（download）"),
@@ -518,6 +518,63 @@ def check_manual_edit(ticket: str, md_path: Path, state: dict) -> str | None:
     return (
         f"requirements.md của #{ticket} đã đổi so với bản SKILL ghi lần cuối "
         f"({last} → {current}). BA sửa tay?"
+    )
+
+
+# ------------------------------------------------------ Sheet-side drift guard
+# Sự cố #273969 (2026-08-25): sync báo "khớp hoàn toàn" ngay sau khi ghi (verify
+# đọc thẳng Google Sheets API, không cache — đúng tại thời điểm đó), nhưng vài
+# phút sau Sheet lại chứa nội dung KHÁC cả .md cũ lẫn .md mới (thêm dấu ":" +
+# 2 dòng trống chưa từng xuất hiện ở bất kỳ bản .md nào từng ghi) — không phải
+# lỗi convert HTML→plain (đã trace sạch), mà do Investigation Sheet là file
+# DÙNG CHUNG (BA/Dev/phía Nhật đều có quyền sửa) — ai đó sửa trực tiếp trên
+# Sheet giữa 2 lần sync, bị lần sync sau âm thầm ghi đè, không ai được cảnh báo.
+#
+# check_manual_edit() ở trên chỉ bắt được .md bị sửa tay — không có gì tương
+# đương phía Sheet. Hai hàm dưới đây thêm guard đối xứng: fingerprint nội dung
+# Description trên Sheet ngay sau mỗi lần sync thành công; lần sync SAU đọc lại
+# Sheet, nếu fingerprint hiện tại khác fingerprint đã lưu (và không phải do
+# chính .md đổi — .md đổi thì dĩ nhiên Sheet sẽ khác bản cũ, đó là mong đợi)
+# → nghĩa là có ai/gì đó đã ghi lên Sheet ngoài quy trình skill, cần hỏi BA
+# trước khi ghi đè, giống hệt cơ chế check_manual_edit().
+
+
+def sheet_desc_fingerprint(descriptions: list[str]) -> str:
+    import hashlib
+
+    joined = "␟".join(d.strip() for d in descriptions)  # separator ky tu hiem, tranh dung dep voi noi dung that
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
+
+
+def read_sheet_descriptions(service, spreadsheet_id: str, sheet_name: str, n_rows: int, start_row: int = 5) -> list[str]:
+    if n_rows <= 0:
+        return []
+    rng = f"'{sheet_name}'!D{start_row}:D{start_row + n_rows - 1}"
+    values = service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=rng).execute().get("values", [])
+    return [(v[0] if v else "") for v in values]
+
+
+def check_sheet_drift(
+    service, spreadsheet_id: str, sheet_name: str, rows: list[dict], state: dict
+) -> str | None:
+    """None = an toàn (chưa từng lưu fingerprint, hoặc Sheet đúng như lần sync trước).
+
+    Ngược lại trả mô tả để caller hỏi BA trước khi ghi đè — Sheet đã bị sửa
+    NGOÀI quy trình skill (trực tiếp trên Google Sheets UI) kể từ lần sync
+    thành công gần nhất.
+    """
+    last = state.get("last_synced_sheet_hash")
+    if last is None:
+        return None  # ticket cu chua co fingerprint (truoc khi them guard nay) — bo qua, khong bao loi cu
+    current_sheet = sheet_desc_fingerprint(read_sheet_descriptions(service, spreadsheet_id, sheet_name, len(rows)))
+    if current_sheet == last:
+        return None
+    ack = (state.get("sheet_ack") or {}).get("hash")
+    if ack == current_sheet:
+        return None
+    return (
+        "Sheet 1.REQ đã bị sửa trực tiếp (không qua requirements.md) kể từ lần sync trước — "
+        "có thể mất nội dung ai đó vừa sửa nếu ghi đè ngay."
     )
 
 
@@ -1090,36 +1147,18 @@ def resolve_sheet_id(service, spreadsheet_id: str, sheet_name: str = "1.REQ") ->
     raise ValueError(f"Sheet {sheet_name!r} not found in {spreadsheet_id}")
 
 
-TICKETS = {
-    "272614": {
-        "spreadsheet_id": "15L4KfsIIk46QjxAhj0pvN_jSCTjDIrqEtD8_8qZqEgU",
-        "master": "docs/tickets/272614/requirements.md",
-    },
-    "273663": {
-        "spreadsheet_id": "1-9bOBU68ugJrD_uCo1cstCZs8xSSma87aO-lsCsmKmo",
-        "master": "docs/tickets/273663/requirements.md",
-    },
-    "273541": {
-        "spreadsheet_id": "1fCfoDtlaYD_zSiVS7bDzCLP6Ryycs1UfHi3SO_QSL10",
-        "master": "docs/tickets/273541/requirements.md",
-    },
-}
-
-
 def load_ticket_config(tid: str) -> dict:
-    """TICKETS trong file này là seed. Ticket mới khai ở docs/tickets/{id}/sheet.json:
+    """Đọc spreadsheet_id từ docs/tickets/{id}/sheet.json:
 
         {"spreadsheet_id": "..."}
 
-    để không phải sửa script mỗi lần thêm ticket.
+    Mỗi ticket một file — không hardcode ID trong script.
     """
-    override = ROOT / "docs" / "tickets" / tid / "sheet.json"
-    if override.exists():
-        cfg = json.loads(override.read_text(encoding="utf-8"))
+    cfg_path = ROOT / "docs" / "tickets" / tid / "sheet.json"
+    if cfg_path.exists():
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         if cfg.get("spreadsheet_id"):
             return cfg
-    if tid in TICKETS:
-        return TICKETS[tid]
     raise SystemExit(
         f"Chua co spreadsheet_id cho ticket {tid}. "
         f"Tao docs/tickets/{tid}/sheet.json voi {{\"spreadsheet_id\": \"...\"}}"
@@ -1140,6 +1179,14 @@ def main() -> int:
         "--ack-ba-edit",
         action="store_true",
         help="BA xac nhan da sua tay: lay ban hien tai lam moc moi, khong hoi lai",
+    )
+    parser.add_argument(
+        "--ack-sheet-edit",
+        action="store_true",
+        help=(
+            "Xac nhan Sheet 1.REQ da bi sua truc tiep (khong qua .md) va DONG Y ghi de — "
+            "guard chong mat noi dung ai do vua sua tay tren Sheet (su co #273969 2026-08-25)"
+        ),
     )
     parser.add_argument(
         "--allow-req",
@@ -1209,6 +1256,31 @@ def main() -> int:
             continue
 
         cfg = load_ticket_config(tid)
+
+        # Guard Sheet bi sua truc tiep (su co #273969 2026-08-25) — chay TRUOC moi
+        # lan ghi, ca Mode A lan Mode B, vi Investigation Sheet dung chung nen ai
+        # cung co the sua bat cu luc nao, khong rieng luc --update-col.
+        from googleapiclient.discovery import build as _build_sheets_service
+
+        _cred_path, _token_path = resolve_credential_paths()
+        _creds = get_credentials(_cred_path, _token_path)
+        _service = _build_sheets_service("sheets", "v4", credentials=_creds)
+        sheet_warning = check_sheet_drift(_service, cfg["spreadsheet_id"], "1.REQ", rows, state)
+        if sheet_warning:
+            if args.ack_sheet_edit:
+                current_sheet_hash = sheet_desc_fingerprint(
+                    read_sheet_descriptions(_service, cfg["spreadsheet_id"], "1.REQ", len(rows))
+                )
+                state["sheet_ack"] = {"hash": current_sheet_hash}
+                print(f"{tid}: da ghi nhan Sheet bi sua tay — dong y ghi de")
+            else:
+                print(f"[!] {tid}: {sheet_warning}")
+                print("    Xem lai noi dung hien tai tren Sheet truoc khi quyet dinh:")
+                print(f"      https://docs.google.com/spreadsheets/d/{cfg['spreadsheet_id']}/edit")
+                print("    Dong y ghi de -> chay lai voi --ack-sheet-edit")
+                print("    Muon giu ban tren Sheet -> copy noi dung do vao requirements.md truoc, khong chay sync")
+                return 5
+
         header = None
         if args.update_col:
             # §3.2 investigation-req-sync.md: Mode B khong doi REQ nao -> khong
@@ -1249,6 +1321,13 @@ def main() -> int:
         ok, mismatches = verify_sync(tid)
         if ok:
             print(f"{tid}: da doc lai Sheet — khop voi .md")
+            # Fingerprint dung "rows" (nguon .md vua ghi) thay vi doc lai Sheet lan nua
+            # — verify_sync() vua xac nhan 2 ben khop nen 2 cach tinh cho ket qua giong nhau.
+            state["last_synced_sheet_hash"] = sheet_desc_fingerprint(
+                [html_to_plain(r["desc_html"]) for r in rows]
+            )
+            state["sheet_ack"] = None
+            save_state(tid, state)
         else:
             print(f"[!] {tid}: da ghi nhung Sheet VAN LECH sau khi doc lai:")
             for m in mismatches:

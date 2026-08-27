@@ -147,6 +147,17 @@ python scripts/sync_req_to_sheet.py {ticket} --ack-ba-edit --update-col 2026/08/
 
 `--update-col` **luôn đòi hỏi** `--allow-req <id>` cho từng REQ thực sự thuộc phạm vi Q&A đang áp dụng. Script tự so Description hiện tại với snapshot lượt trước; REQ nào đổi mà **không** nằm trong `--allow-req` → **dừng, exit 4, không ghi gì lên Sheet** (không có cách bỏ qua guard này). Mục đích: chặn đúng lỗi đã xảy ra — chạy find & replace/đổi thuật ngữ hàng loạt vô tình sửa vào Description của REQ không liên quan Q&A. REQ hoàn toàn mới (chưa có trong snapshot) không bị guard này chặn.
 
+### 3.7 Sheet bị sửa tay ngoài quy trình — `--ack-sheet-edit` (sự cố #273969 FC-08, 2026-08-25)
+
+Đối xứng với 3.5 (`.md` bị sửa tay) nhưng cho **chiều ngược lại**: Investigation `1.REQ` là Sheet dùng chung nhiều người (BA/Dev/phía Nhật) — ai đó có thể sửa trực tiếp trên Sheet (kể cả chỉ chỉnh layout) mà không qua `.md`. Trước mỗi lần ghi (cả Mode A lẫn Mode B), script fingerprint nội dung Description hiện tại trên Sheet, so với fingerprint đã lưu ở lần sync thành công gần nhất (`state["last_synced_sheet_hash"]`). Lệch → **dừng, exit code 5**, in link Sheet để BA tự xem trước khi quyết định, không ghi gì:
+
+```bash
+# BA xem lại Sheet, xác nhận đồng ý ghi đè bản trên Sheet bằng bản .md
+python scripts/sync_req_to_sheet.py {ticket} --ack-sheet-edit
+```
+
+Chi tiết sự cố: [`fail-cases.md`](fail-cases.md) FC-08.
+
 Sau khi ack, `ba_ack.hash` được lưu; các lượt sau **không cảnh báo nữa** với đúng nội dung đó. BA sửa tiếp lần nữa → cảnh báo lại (nội dung mới, chưa được xác nhận).
 
 ### 3.6 Ticket mới — khai spreadsheet ID
@@ -203,7 +214,7 @@ Không có link Investigation → gen repo only; **báo thiếu Sheet**.
 
 Nhiều lần Mode B → thêm cột `Update …` liên tiếp trước Priority（E, F, …）.
 
-**Không** ghi khối **BA-ONLY**（intro, mapping slide, notes confirm）lên Sheet — chỉ các hàng REQ từ bảng chính.
+**Không** ghi intro / mapping slide / notes nội bộ BA lên Sheet — chỉ các hàng REQ từ bảng `## 1. Requirements` (+ mục 2 Reference nếu script sync Reference). Skill **không** gen `## BA-ONLY` trong `.md`.
 
 ---
 
