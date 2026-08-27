@@ -1,0 +1,324 @@
+<title>Cycle Time 260821</title>
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#efece4;
+  --ink:#22201c; --muted:#6f6a61; --faint:#9a948a;
+  --line:#e2dcd0; --line-strong:#cfc7b6;
+  --accent:#2f6f62; --accent-soft:#e3efe9;
+  --split:#b6752b; --split-soft:#f5e9d8;
+  --nosplit:#5c7a5a; --nosplit-soft:#e8efe4;
+  --shadow: 0 1px 2px rgba(30,26,16,0.06), 0 8px 24px -12px rgba(30,26,16,0.12);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17140f; --surface:#1f1b15; --surface-2:#262019;
+    --ink:#efe9dd; --muted:#a49c8d; --faint:#726b5d;
+    --line:#332c22; --line-strong:#463c2c;
+    --accent:#6fb9a4; --accent-soft:#1c2b26;
+    --split:#e0a862; --split-soft:#2e2417;
+    --nosplit:#8fb08a; --nosplit-soft:#1f2a1d;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -14px rgba(0,0,0,0.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17140f; --surface:#1f1b15; --surface-2:#262019;
+  --ink:#efe9dd; --muted:#a49c8d; --faint:#726b5d;
+  --line:#332c22; --line-strong:#463c2c;
+  --accent:#6fb9a4; --accent-soft:#1c2b26;
+  --split:#e0a862; --split-soft:#2e2417;
+  --nosplit:#8fb08a; --nosplit-soft:#1f2a1d;
+  --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -14px rgba(0,0,0,0.6);
+}
+:root[data-theme="light"]{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#efece4;
+  --ink:#22201c; --muted:#6f6a61; --faint:#9a948a;
+  --line:#e2dcd0; --line-strong:#cfc7b6;
+  --accent:#2f6f62; --accent-soft:#e3efe9;
+  --split:#b6752b; --split-soft:#f5e9d8;
+  --nosplit:#5c7a5a; --nosplit-soft:#e8efe4;
+  --shadow: 0 1px 2px rgba(30,26,16,0.06), 0 8px 24px -12px rgba(30,26,16,0.12);
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.page{max-width:1080px;margin:0 auto;padding:2.75rem 1.5rem 4rem;}
+
+.eyebrow{
+  font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--muted); font-weight:600; margin:0 0 0.6rem;
+}
+h1{
+  font-family:Iowan Old Style,Palatino Linotype,"URW Palladio L",P052,Georgia,serif;
+  font-size:clamp(1.9rem,3vw,2.5rem); line-height:1.15; margin:0 0 0.35rem;
+  text-wrap:balance; font-weight:600;
+}
+.sub{color:var(--muted); font-size:0.95rem; margin:0; display:flex; gap:1.1rem; flex-wrap:wrap;}
+.sub b{color:var(--ink); font-weight:600;}
+.source-note{
+  margin-top:0.9rem; font-size:0.82rem; color:var(--faint);
+  border-left:2px solid var(--line-strong); padding-left:0.7rem; max-width:72ch;
+}
+
+.callout{
+  margin:1.6rem 0 0; padding:0.85rem 1rem; border-radius:8px;
+  background:var(--accent-soft); border:1px solid var(--line);
+  font-size:0.86rem; color:var(--ink); line-height:1.55; max-width:78ch;
+}
+.callout b{color:var(--accent);}
+.callout .tag{
+  font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--accent); font-weight:700; display:block; margin-bottom:0.3rem;
+}
+
+.stats{
+  display:grid; grid-template-columns:repeat(5,1fr); gap:0.9rem;
+  margin:2.1rem 0 2.6rem;
+}
+.stat{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:1rem 1.1rem; box-shadow:var(--shadow);
+}
+.stat .k{
+  font-size:0.66rem; letter-spacing:0.06em; text-transform:uppercase;
+  color:var(--muted); font-weight:600; margin-bottom:0.45rem;
+}
+.stat .v{
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+  font-variant-numeric:tabular-nums; font-size:1.5rem; font-weight:600; letter-spacing:-0.01em;
+}
+.stat .v small{font-size:0.85rem; color:var(--muted); font-weight:500; font-family:inherit;}
+.stat.accent .v{color:var(--accent);}
+
+.section-head{margin:2.6rem 0 1.1rem;}
+.section-head h2{
+  font-family:Iowan Old Style,Palatino Linotype,"URW Palladio L",P052,Georgia,serif;
+  font-size:1.3rem; margin:0 0 0.4rem; font-weight:600;
+}
+.section-head p{margin:0; color:var(--muted); font-size:0.88rem; max-width:68ch;}
+
+.table-wrap{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow); overflow-x:auto;
+}
+table{width:100%; border-collapse:collapse; font-size:0.86rem; min-width:760px;}
+thead th{
+  text-align:left; padding:0.7rem 0.9rem; font-size:0.68rem; letter-spacing:0.06em;
+  text-transform:uppercase; color:var(--muted); font-weight:600;
+  border-bottom:1px solid var(--line-strong); white-space:nowrap;
+}
+tbody td{padding:0.65rem 0.9rem; border-bottom:1px solid var(--line); vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+td.num{font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap;}
+td.num b{font-size:0.95rem;}
+a.tlink{color:var(--ink); text-decoration:none; font-weight:500;}
+a.tlink:hover{text-decoration:underline;}
+a.tlink:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px;}
+.tid{color:var(--faint); font-family:ui-monospace,monospace; font-size:0.78rem; margin-right:0.35rem;}
+.sub-note{display:block; color:var(--faint); font-size:0.76rem; margin-top:0.15rem;}
+
+.pill{
+  font-size:0.68rem; font-weight:600; padding:0.16rem 0.55rem; border-radius:999px;
+  white-space:nowrap; display:inline-block;
+}
+.pill.split{color:var(--split); background:var(--split-soft);}
+.pill.nosplit{color:var(--nosplit); background:var(--nosplit-soft);}
+
+.bar-cell{width:150px;}
+.bar-track{background:var(--surface-2); border-radius:4px; height:8px; position:relative; overflow:hidden;}
+.bar-fill{position:absolute; inset:0 auto 0 0; background:var(--accent); border-radius:4px;}
+.bar-fill.split{background:var(--split);}
+
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-top:1.1rem;}
+.mini-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:1rem 1.1rem; box-shadow:var(--shadow);
+}
+.mini-card h3{
+  font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);
+  font-weight:600; margin:0 0 0.8rem;
+}
+.type-row{display:flex; align-items:center; gap:0.7rem; font-size:0.85rem; margin-bottom:0.6rem;}
+.type-row:last-child{margin-bottom:0;}
+.type-row .name{width:92px; flex-shrink:0; font-weight:500;}
+.type-row .track{flex:1; background:var(--surface-2); border-radius:4px; height:10px; position:relative; overflow:hidden;}
+.type-row .fill{position:absolute; inset:0 auto 0 0; background:var(--accent); border-radius:4px;}
+.type-row .figs{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-variant-numeric:tabular-nums;
+  font-size:0.78rem; color:var(--muted); width:150px; text-align:right; flex-shrink:0;
+}
+
+.footer{
+  margin-top:2.8rem; padding-top:1.2rem; border-top:1px solid var(--line);
+  font-size:0.78rem; color:var(--faint); display:flex; flex-direction:column; gap:0.4rem;
+}
+.footer code{font-family:ui-monospace,monospace; background:var(--surface-2); padding:0.1rem 0.35rem; border-radius:4px;}
+
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .grid-2{grid-template-columns:1fr;}
+}
+</style>
+
+<div class="page">
+  <div class="eyebrow">Cycle Time Report · Dev05</div>
+  <h1>Target version 260821</h1>
+  <p class="sub">
+    <span>Điều kiện <b>fixed_version=260821 · Prod Release=Yes · Team=DEV05：タム</b></span>
+    <span>Đơn vị <b>ngày làm việc</b> (T7/CN loại trừ)</span>
+  </p>
+  <p class="source-note">Nguồn: Redmine (`search_issues` + `get_issue -include relations,journals`), tra thủ công 2026-08-27. Ticket bị tách theo tháng (tag <code>【N月一部実装】</code> ở ticket gốc, <code>【N月事前開発】</code> ở ticket con — quan hệ <code>relates</code>, cùng Team Dev05) được gộp cycle time từ ngày bắt đầu ticket con sớm nhất đến ngày ticket gốc Released.</p>
+
+  <div class="callout">
+    <span class="tag">Nhận xét (tham khảo)</span>
+    7/10 ticket từng bị tách làm trước 1 tháng (tháng 6–7) rồi mới release chính thức trong đợt 260821 —
+    cycle time của nhóm này dài hơn rõ rệt so với 3 ticket không tách
+    (<b>32–43 ngày làm việc</b> vs <b>22–34 ngày làm việc</b>), phần lớn do khoảng chờ giữa lúc
+    ticket con xong và lúc release chính thức, không phải do code kéo dài liên tục.
+  </div>
+
+  <div class="stats">
+    <div class="stat accent"><div class="k">Ticket/group</div><div class="v">10</div></div>
+    <div class="stat"><div class="k">Mean</div><div class="v">32.96<small> ngày</small></div></div>
+    <div class="stat"><div class="k">Median</div><div class="v">32.95<small> ngày</small></div></div>
+    <div class="stat"><div class="k">P85</div><div class="v">40.04<small> ngày</small></div></div>
+    <div class="stat"><div class="k">Min – Max</div><div class="v" style="font-size:1.15rem">21.95–42.86</div></div>
+  </div>
+
+  <div class="section-head">
+    <h2>Chi tiết từng ticket / group</h2>
+    <p>Sắp xếp theo cycle time giảm dần. Thanh biểu diễn tỷ lệ so với ticket dài nhất (42.86 ngày).</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket gốc</th>
+          <th>Loại</th>
+          <th>Bắt đầu</th>
+          <th>Released</th>
+          <th style="text-align:right">Ngày làm việc</th>
+          <th style="text-align:right">Ngày lịch</th>
+          <th class="bar-cell"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267155" target="_blank" rel="noopener"><span class="tid">#267155</span>JP_at0023 Osaka OT comment</a><span class="sub-note">con #267159 · bắt đầu 2026-06-25</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-06-25</td><td>2026-08-25</td>
+          <td class="num"><b>42.86</b></td><td class="num">60.86</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:100%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/267149" target="_blank" rel="noopener"><span class="tid">#267149</span>JP_AT0029 CSV Excel download</a><span class="sub-note">con #267754 · bắt đầu 2026-06-30</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-06-30</td><td>2026-08-25</td>
+          <td class="num"><b>40.04</b></td><td class="num">56.04</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:93%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/265139" target="_blank" rel="noopener"><span class="tid">#265139</span>JP_AT0060 Nagasaki payroll</a><span class="sub-note">con #268090 · bắt đầu 2026-06-30</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-06-30</td><td>2026-08-25</td>
+          <td class="num"><b>39.95</b></td><td class="num">55.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:93%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/269360" target="_blank" rel="noopener"><span class="tid">#269360</span>JP_AT0001 mở rộng tính 有給</a><span class="sub-note">không tách · bắt đầu 2026-07-08</span></td>
+          <td><span class="pill nosplit">Không tách</span></td>
+          <td>2026-07-08</td><td>2026-08-25</td>
+          <td class="num"><b>33.95</b></td><td class="num">47.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:79%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259352" target="_blank" rel="noopener"><span class="tid">#259352</span>JP_AT0060 Kinki CSV cải sửa</a><span class="sub-note">con #269880 · bắt đầu 2026-07-09</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-07-09</td><td>2026-08-25</td>
+          <td class="num"><b>32.95</b></td><td class="num">46.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:77%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259356" target="_blank" rel="noopener"><span class="tid">#259356</span>JP_AT0029 Kinki leave request</a><span class="sub-note">con #269582 · bắt đầu 2026-07-09</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-07-09</td><td>2026-08-25</td>
+          <td class="num"><b>32.95</b></td><td class="num">46.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:77%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259354" target="_blank" rel="noopener"><span class="tid">#259354</span>JP_AT0060 Kinki template tháng</a><span class="sub-note">con #269877 · bắt đầu 2026-07-10</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-07-10</td><td>2026-08-25</td>
+          <td class="num"><b>31.95</b></td><td class="num">45.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:75%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/259353" target="_blank" rel="noopener"><span class="tid">#259353</span>JP_AT0060 Kinki template ngày</a><span class="sub-note">con #269878 · bắt đầu 2026-07-14</span></td>
+          <td><span class="pill split">Tách 1 ticket</span></td>
+          <td>2026-07-14</td><td>2026-08-25</td>
+          <td class="num"><b>30.06</b></td><td class="num">42.06</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill split" style="width:70%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272262" target="_blank" rel="noopener"><span class="tid">#272262</span>JP_AT0060 Kasai payroll fix</a><span class="sub-note">không tách · bắt đầu 2026-07-23</span></td>
+          <td><span class="pill nosplit">Không tách</span></td>
+          <td>2026-07-23</td><td>2026-08-25</td>
+          <td class="num"><b>22.95</b></td><td class="num">32.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:54%"></div></div></td>
+        </tr>
+        <tr>
+          <td><a class="tlink" href="https://redmine.famishare.jp/issues/272264" target="_blank" rel="noopener"><span class="tid">#272264</span>JP_AT0060 Yakumo payroll fix</a><span class="sub-note">không tách · bắt đầu 2026-07-24</span></td>
+          <td><span class="pill nosplit">Không tách</span></td>
+          <td>2026-07-24</td><td>2026-08-25</td>
+          <td class="num"><b>21.95</b></td><td class="num">31.95</td>
+          <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:51%"></div></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-head">
+    <h2>Theo loại ticket & tách vs không tách</h2>
+    <p>So sánh cycle time trung bình (ngày làm việc) giữa 2 chiều phân loại.</p>
+  </div>
+  <div class="grid-2">
+    <div class="mini-card">
+      <h3>Theo Ticket Type</h3>
+      <div class="type-row">
+        <span class="name">Feature</span>
+        <span class="track"><span class="fill" style="width:100%"></span></span>
+        <span class="figs">mean 35.97 · n=7</span>
+      </div>
+      <div class="type-row">
+        <span class="name">Improvement</span>
+        <span class="track"><span class="fill" style="width:72%"></span></span>
+        <span class="figs">mean 25.95 · n=3</span>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>Tách vs không tách</h3>
+      <div class="type-row">
+        <span class="name">Bị tách</span>
+        <span class="track"><span class="fill" style="width:100%;background:var(--split)"></span></span>
+        <span class="figs">mean 35.83 · n=7</span>
+      </div>
+      <div class="type-row">
+        <span class="name">Không tách</span>
+        <span class="track"><span class="fill" style="width:70%"></span></span>
+        <span class="figs">mean 26.28 · n=3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Chỉ tính quan hệ <code>relates</code> khi tìm ticket con (đã chốt với user) — loại quan hệ khác (precedes/blocks) không được gộp.</span>
+    <span>Toàn bộ 10 ticket cùng assignee (タム tam.truong) nên không có breakdown theo member.</span>
+    <span>Ngày làm việc = loại Thứ 7/CN, chưa loại ngày lễ VN/JP.</span>
+    <span>Script: <code>data/reports/260821-run.ps1</code> · Báo cáo Markdown: <code>data/reports/260821-cycle-time.md</code></span>
+  </div>
+</div>
