@@ -112,21 +112,29 @@ function Get-EarliestLogDate {
 
 function Get-GroupCycleTime {
     <#
-        Cycle time cho 1 content group (output cua Resolve-CycleTimeContentGroup):
-          - start = moc "bat dau lam" SOM NHAT trong toan bo group (ca ticket goc lan ticket con) --
-            vi cong viec cho noi dung nay co the da bat dau tu ticket con duoc tach ra truoc.
-          - end   = tuy -EndMode:
-              'Status'      (mac dinh, tuong thich nguoc) -- moc "hoan thanh" cua RIENG ticket goc
-                            (status vao EndStatuses, vd Released/Closed).
-              'LastTimeLog' -- moc log time (spent_on) MUON NHAT trong TOAN BO cay con/chau (parent
-                            -> child that trong Redmine, KHAC voi "ticket con" tach thang qua quan
-                            he relates) cua CA ticket goc LAN ticket tach thang, vi thoi gian lam
-                            viec thuc te duoc log tren ticket con/chau (subtask), khong phai tren
-                            ticket goc/tach thang truc tiep -- va KHONG dung ngay release lam moc
-                            ket thuc (theo yeu cau user 2026-08-27: "khong tinh den ngay release").
-                            Nguoi goi phai tu fetch $TimeEntries (danh sach spent_on da gom du
-                            toan bo cay con/chau cua ca root va sub) truoc, ham nay KHONG tu goi
-                            Redmine.
+        Cycle time cho 1 content group (output cua Resolve-CycleTimeContentGroup). Ca moc bat dau
+        lan ket thuc deu chon duoc qua -StartMode/-EndMode -- 2 truc doc lap nhau.
+
+        -StartMode:
+          'Status'        (mac dinh, tuong thich nguoc) -- moc "bat dau lam" SOM NHAT trong status
+                          history (StartStatuses, vd "In Progress") cua ca ticket goc lan sub.
+          'CodingTestLog' -- moc log time (spent_on) SOM NHAT trong -StartTimeEntries (nguoi goi
+                          da tu fetch + loc san: chi ticket con/chau thuoc nhanh "CodingPhase"
+                          hoac "Test" cua ca root lan sub -- KHONG tinh nhanh "BA・ITCom" -- va chi
+                          entry do member co vai tro Dev/Test log, vd ten chua "Te"/"ty"/"ja").
+                          Ly do: status "In Progress" co the doi som hon nhieu so voi luc thuc su
+                          bat tay vao code/test (da thay lech toi 13 ngay o thuc te), nen dung log
+                          time that lam chuan xac hon (theo yeu cau user 2026-08-28).
+
+        -EndMode:
+          'Status'      (mac dinh, tuong thich nguoc) -- moc "hoan thanh" cua RIENG ticket goc
+                        (status vao EndStatuses, vd Released/Closed).
+          'LastTimeLog' -- moc log time (spent_on) MUON NHAT trong -TimeEntries (nguoi goi da tu
+                        fetch: toan bo cay con/chau, KHONG gioi han nhanh, cua ca root lan sub) --
+                        KHONG dung ngay release lam moc ket thuc (theo yeu cau user 2026-08-27).
+
+        Ca -StartTimeEntries/-TimeEntries deu la mang object co .spent_on, nguoi goi TU fetch +
+        loc truoc -- ham nay KHONG tu goi Redmine.
 
         Tra ve object cung "hinh dang" voi ket qua cua Get-TicketCycleTime (co .cycle_time/.sprint/
         .assigned_to/.tracker) de dung lai truc tiep voi Group-CycleTimeBy / Get-CycleTimeHistogram /
@@ -138,7 +146,9 @@ function Get-GroupCycleTime {
         [string[]]$EndStatuses = @('Closed', 'Resolved', 'Done'),
         [string[]]$HolidayDates = @(),
         [ValidateSet('BusinessDays', 'CalendarDays')][string]$Unit = 'BusinessDays',
+        [ValidateSet('Status', 'CodingTestLog')][string]$StartMode = 'Status',
         [ValidateSet('Status', 'LastTimeLog')][string]$EndMode = 'Status',
+        [object[]]$StartTimeEntries,
         [object[]]$TimeEntries
     )
 
@@ -149,58 +159,45 @@ function Get-GroupCycleTime {
         is_split = $Group.is_split; sub_ticket_ids = $subIds; sub_ticket_count = $subIds.Count
     }
 
-    # start = som nhat trong group (goc + sub) -- giong nhau cho ca 2 EndMode, khong doi.
-    $allTickets = @($Group.root) + @($Group.sub_tickets)
-    $allStarts = @($allTickets | ForEach-Object {
-        $r = Get-TicketCycleTime -Ticket $_ -StartStatuses $StartStatuses -EndStatuses $EndStatuses `
-            -HolidayDates $HolidayDates -Unit $Unit
-        if ($r.started_at) { [datetime]$r.started_at }
-    })
-
-    if ($EndMode -eq 'LastTimeLog') {
-        $endTime = Get-LatestLogDate -TimeEntries $TimeEntries
-        if (-not $endTime) {
-            return [pscustomobject]($commonFields + @{
-                id = $Group.root.id; cycle_time = $null; skip_reason = 'no_time_entries'
-                started_at = $null; ended_at = $null
-            })
-        }
-        if ($allStarts.Count -eq 0) {
-            return [pscustomobject]($commonFields + @{
-                id = $Group.root.id; cycle_time = $null; skip_reason = 'no_start_status_in_group'
-                started_at = $null; ended_at = $endTime
-            })
-        }
-        $earliestStart = ($allStarts | Sort-Object)[0]
-        $value = if ($Unit -eq 'BusinessDays') {
-            Get-BusinessDaysBetween -Start $earliestStart -End $endTime -HolidayDates $HolidayDates
-        } else {
-            Get-CalendarDaysBetween -Start $earliestStart -End $endTime
-        }
-        return [pscustomobject]($commonFields + @{
-            id = $Group.root.id; cycle_time = $value; skip_reason = $null
-            started_at = $earliestStart; ended_at = $endTime
+    # --- Moc bat dau ---
+    if ($StartMode -eq 'CodingTestLog') {
+        $earliestStart = Get-EarliestLogDate -TimeEntries $StartTimeEntries
+        $startSkipReason = 'no_start_time_entries'
+    } else {
+        $allTickets = @($Group.root) + @($Group.sub_tickets)
+        $allStarts = @($allTickets | ForEach-Object {
+            $r = Get-TicketCycleTime -Ticket $_ -StartStatuses $StartStatuses -EndStatuses $EndStatuses `
+                -HolidayDates $HolidayDates -Unit $Unit
+            if ($r.started_at) { [datetime]$r.started_at }
         })
+        $earliestStart = if ($allStarts.Count -gt 0) { ($allStarts | Sort-Object)[0] } else { $null }
+        $startSkipReason = 'no_start_status_in_group'
     }
 
-    # EndMode = 'Status' (mac dinh, tuong thich nguoc voi hanh vi truoc 2026-08-27)
-    $rootResult = Get-TicketCycleTime -Ticket $Group.root -StartStatuses $StartStatuses -EndStatuses $EndStatuses `
-        -HolidayDates $HolidayDates -Unit $Unit
-    if (-not $rootResult.ended_at) {
+    # --- Moc ket thuc ---
+    if ($EndMode -eq 'LastTimeLog') {
+        $endTime = Get-LatestLogDate -TimeEntries $TimeEntries
+        $endSkipReason = 'no_time_entries'
+    } else {
+        $rootResult = Get-TicketCycleTime -Ticket $Group.root -StartStatuses $StartStatuses -EndStatuses $EndStatuses `
+            -HolidayDates $HolidayDates -Unit $Unit
+        $endTime = if ($rootResult.ended_at) { [datetime]$rootResult.ended_at } else { $null }
+        $endSkipReason = 'root_not_done_yet'
+    }
+
+    if (-not $endTime) {
         return [pscustomobject]($commonFields + @{
-            id = $Group.root.id; cycle_time = $null; skip_reason = 'root_not_done_yet'
+            id = $Group.root.id; cycle_time = $null; skip_reason = $endSkipReason
             started_at = $null; ended_at = $null
         })
     }
-    if ($allStarts.Count -eq 0) {
+    if (-not $earliestStart) {
         return [pscustomobject]($commonFields + @{
-            id = $Group.root.id; cycle_time = $null; skip_reason = 'no_start_status_in_group'
-            started_at = $null; ended_at = $rootResult.ended_at
+            id = $Group.root.id; cycle_time = $null; skip_reason = $startSkipReason
+            started_at = $null; ended_at = $endTime
         })
     }
 
-    $earliestStart = ($allStarts | Sort-Object)[0]
-    $endTime = [datetime]$rootResult.ended_at
     $value = if ($Unit -eq 'BusinessDays') {
         Get-BusinessDaysBetween -Start $earliestStart -End $endTime -HolidayDates $HolidayDates
     } else {
@@ -229,7 +226,9 @@ function Invoke-CycleTimeGroupAnalysis {
         [ValidateSet('BusinessDays', 'CalendarDays')][string]$Unit = 'BusinessDays',
         [double[]]$HistogramBinEdges = @(1, 2, 3, 5, 8, 13),
         [string[]]$SprintOrder = @(),
+        [ValidateSet('Status', 'CodingTestLog')][string]$StartMode = 'Status',
         [ValidateSet('Status', 'LastTimeLog')][string]$EndMode = 'Status',
+        [System.Collections.IDictionary]$StartTimeEntriesByRootId,
         [System.Collections.IDictionary]$TimeEntriesByRootId
     )
 
@@ -242,13 +241,17 @@ function Invoke-CycleTimeGroupAnalysis {
     $results = @($groups | ForEach-Object {
         $gArgs = @{
             Group = $_; StartStatuses = $StartStatuses; EndStatuses = $EndStatuses
-            HolidayDates = $HolidayDates; Unit = $Unit; EndMode = $EndMode
+            HolidayDates = $HolidayDates; Unit = $Unit; StartMode = $StartMode; EndMode = $EndMode
+        }
+        if ($StartMode -eq 'CodingTestLog') {
+            $gArgs.StartTimeEntries = if ($StartTimeEntriesByRootId -and $StartTimeEntriesByRootId.Contains([string]$_.root.id)) {
+                $StartTimeEntriesByRootId[[string]$_.root.id]
+            } else { @() }
         }
         if ($EndMode -eq 'LastTimeLog') {
-            $entries = if ($TimeEntriesByRootId -and $TimeEntriesByRootId.Contains([string]$_.root.id)) {
+            $gArgs.TimeEntries = if ($TimeEntriesByRootId -and $TimeEntriesByRootId.Contains([string]$_.root.id)) {
                 $TimeEntriesByRootId[[string]$_.root.id]
             } else { @() }
-            $gArgs.TimeEntries = $entries
         }
         Get-GroupCycleTime @gArgs
     })
@@ -257,6 +260,7 @@ function Invoke-CycleTimeGroupAnalysis {
     $skippedRootNotDone = @($results | Where-Object { $_.skip_reason -eq 'root_not_done_yet' })
     $skippedNoStart = @($results | Where-Object { $_.skip_reason -eq 'no_start_status_in_group' })
     $skippedNoTimeEntries = @($results | Where-Object { $_.skip_reason -eq 'no_time_entries' })
+    $skippedNoStartTimeEntries = @($results | Where-Object { $_.skip_reason -eq 'no_start_time_entries' })
     $splitGroups = @($results | Where-Object { $_.is_split })
 
     $bySprint = Group-CycleTimeBy -Results $done -GroupField 'sprint'
@@ -281,6 +285,7 @@ function Invoke-CycleTimeGroupAnalysis {
             root_not_done_yet     = $skippedRootNotDone.Count
             no_start_status_group = $skippedNoStart.Count
             no_time_entries       = $skippedNoTimeEntries.Count
+            no_start_time_entries = $skippedNoStartTimeEntries.Count
         }
     }
 }
