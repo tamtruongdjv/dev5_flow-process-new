@@ -1,9 +1,9 @@
 # cycle-time-report — Quick Context
 
-**Ecosystem**: Hệ 1 — KPI/Công số/Báo cáo → [INDEX.md](../INDEX.md)
-**Role**: Tính Cycle Time (thời gian ticket bắt đầu → hoàn thành) theo sprint/member/loại ticket.
-**MCP cần auth**: chưa dùng MCP nào — data source Redmine **chưa wiring** (xem TODO).
-**Trạng thái**: logic tính toán xong + có unit test; đang chờ user cung cấp field/mapping Redmine thật.
+**Ecosystem**: Hệ 6 — Dev Flow Process (repo dev5-flow-process) → [INDEX.md](../INDEX.md)
+**Role**: Tính Cycle Time (thời gian ticket bắt đầu → hoàn thành, gồm cả ticket bị tách theo tháng) theo sprint/member/loại ticket. Khác `dev5-flow-report` ở chỗ nguồn dữ liệu chính là **Redmine**, không phải file trong repo — repo `dev5-flow-process` chỉ dùng để **lưu output** báo cáo.
+**MCP cần auth**: `user-drjoy-mcp` (Redmine) — đã dùng thật qua chat, chưa tự động hoá thành script (xem TODO).
+**Trạng thái**: logic tính toán xong + có unit test; field/status mapping Redmine đã xác nhận qua chạy thật (260821) — xem reference.md.
 
 ## Phụ thuộc
 - **Gọi đến**: hiện tại chỉ đọc file JSON local (`-TicketsJsonPath`); đã dùng thật MCP Redmine
