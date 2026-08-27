@@ -6,22 +6,42 @@ description: >-
   member/theo loại ticket, phân bố (histogram), so sánh giữa các sprint.
   Dùng khi user hỏi cycle time, tốc độ xử lý ticket, ticket mất bao lâu để
   xong, so sánh tốc độ giữa các sprint, throughput/lead time team. Hỗ trợ cả
-  ticket bị tách làm trước theo tháng (tag "N月一部実装"/"N月事前開発") — gộp
-  cycle time từ ticket con sớm nhất đến ticket gốc Released. Đã chạy thật với
-  MCP Redmine (field/status mapping xác nhận trong reference.md); truy vấn tự
-  động vẫn đang làm tay qua chat, chưa có script fetch tự động — xem TODO.
+  ticket bị tách làm trước theo tháng (tag "N月一部実装"/"N月事前開発"). Bắt
+  đầu = log time đầu tiên trên nhánh CodingPhase/Test bởi member Dev/Test
+  (tên khớp "Te"/"ty"/"ja"); kết thúc = log time cuối cùng trong toàn bộ cây
+  con/cháu — không dùng status ticket (In Progress/Released) nữa. Đã có
+  script tự động lấy dữ liệu thật qua Redmine REST API
+  (fetch-cycle-time-from-redmine.ps1), không cần thao tác tay qua chat nữa.
   Cũng dùng để đẩy báo cáo cycle time lên GitHub (repo dev5-flow-process).
 ---
 
 # Cycle Time Report
 
-Tính Cycle Time cho ticket/sprint từ dữ liệu lịch sử đổi status. Tách rõ 2 lớp:
+Tính Cycle Time cho ticket/sprint từ dữ liệu log time thật của Redmine. Tách rõ 2 lớp:
 
-1. **Logic tính toán** (`scripts/lib/cycle-time-calc.ps1`) — thuần, không gọi Redmine/MCP, đã có
-   unit test đầy đủ, dùng được ngay hôm nay.
-2. **Nguồn dữ liệu** (`Get-CycleTimeTicketsFromRedmine` trong `scripts/cycle-time-report.ps1`) —
-   **chưa wiring**, đang chờ user cung cấp field/mapping thật. Xem TODO chi tiết trong
-   [references/reference.md](references/reference.md).
+1. **Logic tính toán** (`scripts/lib/cycle-time-calc.ps1` + `cycle-time-groups.ps1`) — thuần,
+   không tự gọi Redmine, có unit test đầy đủ (61 assertion).
+2. **Nguồn dữ liệu** (`scripts/fetch-cycle-time-from-redmine.ps1`) — **đã tự động hoá**, gọi
+   Redmine REST API trực tiếp (không qua MCP, script chạy độc lập). Xem chi tiết ở mục "Chạy tự
+   động" bên dưới.
+
+## Chạy tự động (khuyến nghị — không cần thao tác tay qua chat)
+
+```powershell
+& .\scripts\fetch-cycle-time-from-redmine.ps1 -FixedVersionId 271 -VersionLabel 260821 -Push
+```
+
+- `-FixedVersionId`: id version Redmine (KHÔNG phải tên, vd `260821` → id thật có thể là `271` —
+  tra qua `/projects/<id>/versions.json` nếu chưa biết id).
+- `-VersionLabel`: tên hiển thị dùng cho báo cáo/đường dẫn (vd `260821`).
+- `-Team` (mặc định đọc `config.env`, fallback `DEV05`), `-Unit` (`BusinessDays`/`CalendarDays`).
+- `-Push`: đẩy luôn `.md` lên GitHub `dr-joy/dev5-flow-process` → `<VersionLabel>/reports/`.
+
+Script tự làm toàn bộ 5 bước (tìm ticket gốc → xác định ticket tách tháng → lấy time entries cho
+mốc bắt đầu/kết thúc → tính cycle time → ghi báo cáo), in log rõ từng bước ra console. Cần
+`config.env` (copy từ [config.example.env](config.example.env)) + `api-key.local.md` (API key
+Redmine, tự fallback sang `../estimate-report/api-key.local.md` nếu chưa setup riêng, cùng tài
+khoản). Xem toàn bộ field mapping/quy tắc trong [references/reference.md](references/reference.md).
 
 ## Đọc gì khi nào
 
