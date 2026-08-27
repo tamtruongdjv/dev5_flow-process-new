@@ -94,3 +94,7 @@ liệu Redmine sang đúng schema rồi truyền vào, giữ logic tính toán v
   thực tế** ticket mất bao lâu để xong.
 - `theo-doi-tien-do-team`: theo dõi tiến độ **real-time** (deadline sắp trễ, estimate bị đổi),
   không phải chỉ số tốc độ xử lý lịch sử theo sprint.
+- `dev5-flow-report` (cùng Hệ 6): đọc ticket đang ở **bước nào** trong pipeline BA→Dev→Test,
+  nguồn dữ liệu là **file trong repo** `dev5-flow-process` (requirements.md/investigation.md/
+  testcases.md có tồn tại không). `cycle-time-report` đo **tốc độ** (mất bao lâu), nguồn dữ
+  liệu là **Redmine** — chỉ dùng chung repo đó làm nơi lưu output báo cáo, không đọc pipeline.
