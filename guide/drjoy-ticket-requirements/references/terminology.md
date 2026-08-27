@@ -2,7 +2,7 @@
 
 > **Bản trong skill REQ** — nội dung **giống** GenSpec (`drjoy-attendance-ba/references/terminology.md`).  
 > **Sync thủ công:** sửa từ điển ở GenSpec (master) → copy sang file này (hoặc ngược lại nếu chỉ sửa bên REQ) rồi đẩy **cả hai** skill lên GitHub khi publish.  
-> **Khi đọc (skill REQ):** khi viết Description / BA-ONLY trong `requirements.md`.
+> **Khi đọc (skill REQ):** khi viết Description trong `requirements.md` (và ghi chú nội bộ ở `meta.md` / `qa-proposed.md` nếu cần).
 
 > **Khi đọc (GenSpec gốc):** khi viết Điều kiện / Description / MSG, hoặc sau review sửa từ.
 
@@ -177,6 +177,7 @@ Khi viết Điều kiện / Description / MSG và **chưa có dòng khớp 100%*
 | プリセット | **Preset** |
 | 休憩自動差し引き | **Trừ giờ nghỉ tự động** |
 | 週パターン | **Week pattern** |
+| dạng lưới (khi mô tả layout nhiều cột dữ liệu, vd. bảng 3 cột 休暇残数 trên Mobile) — chốt BA 2026-08-26, #269855 | **dạng bảng** |
 
 #### Checklist khi gặp từ mới trên MH đang viết
 

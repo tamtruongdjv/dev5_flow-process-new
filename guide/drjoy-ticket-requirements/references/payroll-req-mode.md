@@ -37,7 +37,18 @@ REQ3:
 - **Preview Gate:** trước khi ghi/sync, gửi preview REQ cho BA OK（xem `SKILL.md` §BA Preview Gate）
 - Reference Documents: **1 dòng** link spec tính lương（label kiểu `#276987_JP_AT0060_Tính lương …`）— giống #265139
 - **Không** copy / dịch toàn bộ bảng cột tính lương vào REQ — chi tiết nằm ở file spec riêng
-- `validate_requirements.py` **bỏ qua** kiểm tra `Hiện tại:`/`Update:` khi BA-ONLY có `Payroll nhánh: Hướng A`
+- `validate_requirements.py` **bỏ qua** kiểm tra `Hiện tại:`/`Update:` khi file có marker `<!-- Payroll nhánh: Hướng A -->` (hoặc cụm `Payroll nhánh: Hướng A` trong file — **không** dùng khối `## BA-ONLY`)
+
+**Đầu file `requirements.md` (Hướng A):**
+
+```markdown
+# Requirements — Redmine #{id}
+
+<!-- Payroll nhánh: Hướng A -->
+
+## 1. Requirements
+…
+```
 
 ### B. **Sửa đổi / update spec** tính lương（ticket đã có phát triển mới từ trước）
 

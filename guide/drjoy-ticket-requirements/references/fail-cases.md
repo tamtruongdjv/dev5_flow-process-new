@@ -142,3 +142,49 @@ Agent coi checklist A～F = đủ; **không** chạy câu hỏi gốc BA senior:
 | Q&A lệch ưu tiên | Default trước edge case | FC-02 |
 | Sheet ≠ `.md` | Hàng thừa | Sync clear surplus |
 | Find & replace hàng loạt sửa nhầm REQ khác | Đổi thuật ngữ → cả 7 REQ đổi màu dù chỉ 1 REQ có Q&A | FC-07 — chỉ sửa REQ đang Mode B |
+
+---
+
+## FC-08 — #273969 (2026-08-25): Sheet 1.REQ bị sửa tay ngoài quy trình → sync sau ghi đè mất dấu vết, không ai được cảnh báo
+
+### Triệu chứng
+
+- Agent báo "đã sửa xong" sau khi `validate_requirements.py` PASS + `sync_req_to_sheet.py` + `check_md_sheet_sync.py` đều xác nhận khớp.
+- BA phản hồi "Tôi chưa thấy sửa" — đọc trực tiếp qua Sheets API (`get_sheet_values`) thấy Sheet **vẫn là bản cũ**.
+- Sync lại lần 2 (không đổi `.md`) → khớp đúng. Vài lượt sau, kiểm tra độc lập lại phát hiện Sheet có nội dung **khác cả bản cũ lẫn bản mới** (thêm dấu `:` + 2 dòng trống chưa từng xuất hiện ở bất kỳ bản `.md` nào từng ghi trong lịch sử ticket).
+
+### Nguyên nhân gốc
+
+| # | Nguyên nhân | Chi tiết |
+| - | ----------- | -------- |
+| **1** | Investigation `1.REQ` là Sheet **dùng chung** (BA/Dev/phía Nhật đều có quyền sửa) | Ai đó sửa trực tiếp trên Sheet (vd. chỉnh layout dòng trống cho dễ đọc) giữa 2 lần agent sync — hợp lệ trên Google Sheets, nhưng phá vỡ quy ước `.md` = master |
+| **2** | Không có guard đối xứng phía Sheet | `check_manual_edit()` chỉ bắt `.md` bị sửa tay (dùng ở Mode B); **không có gì tương đương** phát hiện Sheet bị sửa tay — lần sync kế tiếp âm thầm ghi đè, không log, không hỏi |
+| **3** | Verify ngay-sau-khi-ghi không bắt được lỗi này | `check_md_sheet_sync.py` chạy **ngay sau** batchUpdate nên luôn khớp tại thời điểm đó (đúng, không phải false positive) — độ trễ giữa lúc verify và lúc BA/agent xem lại là cửa sổ Sheet có thể bị sửa tay mà không ai biết |
+
+### Rule
+
+Đã thêm guard đối xứng trong `sync_req_to_sheet.py`:
+- `sheet_desc_fingerprint()` + `read_sheet_descriptions()` + `check_sheet_drift()` — fingerprint nội dung Description trên Sheet ngay sau mỗi lần sync thành công (`state["last_synced_sheet_hash"]`).
+- Lần sync **sau** đọc lại Sheet, so fingerprint hiện tại với fingerprint đã lưu — khác nhau → **dừng, không ghi gì**, in cảnh báo kèm link Sheet để BA tự xem, yêu cầu chạy lại với `--ack-sheet-edit` mới ghi đè.
+- Guard chạy ở **mọi lần sync** (Mode A lẫn Mode B) — không chỉ riêng `--update-col`, vì Sheet có thể bị sửa tay bất cứ lúc nào.
+- Test tay: giả lập sửa `D5` trực tiếp qua Sheets API → sync lần sau exit 5, đúng cảnh báo; `--ack-sheet-edit` → ghi đè + phục hồi đúng nội dung `.md`. `run_all_tests.py` vẫn PASS cả 6 bộ test sau khi thêm guard.
+
+**Bài học cho agent:** "check báo PASS ngay sau khi ghi" **không đồng nghĩa** "Sheet sẽ còn đúng lúc BA xem" trên file dùng chung nhiều người sửa — không chỉ tin 1 lần verify tại thời điểm ghi, mà cần cơ chế phát hiện drift **giữa các lần sync**, không phải chỉ verify tức thời.
+
+---
+
+## FC-09 — #276987 (2026-08-21): Payroll Hướng A viết nhầm khối Hiện tại/Update lần đầu
+
+### Triệu chứng
+
+- Ticket subject có `給与連携開発` (Wakayama) → đúng Hướng A theo `payroll-req-mode.md` §A.
+- Lần viết đầu: REQ vẫn dựng theo khung thường (`<strong>Hiện tại:</strong>` / `<strong>Update:</strong>` + bullet dài) — sai hoàn toàn khung Hướng A (3 dòng mô tả ngắn, không Hiện tại/Update, mirror `#265139`).
+- BA phải chỉnh lại thủ công theo đúng mẫu `#265139` trước khi validate PASS.
+
+### Nguyên nhân gốc
+
+Không tra `payroll-req-mode.md` §A trước khi viết Description — mặc định áp khung REQ thường (Nhánh A/B thông thường) cho mọi ticket Dev, quên rằng payroll Hướng A là **ngoại lệ cấu trúc** (không phải chỉ ngoại lệ nội dung).
+
+### Rule
+
+→ [`payroll-req-mode.md`](payroll-req-mode.md) §A — REQ Hướng A **copy y hệt** khung `#265139`, cấm khối Hiện tại/Update. `validate_requirements.py` đã có exception cho marker `<!-- Payroll nhánh: Hướng A -->` (bỏ qua check Hiện tại/Update khi thấy marker này) — nhưng agent vẫn phải **tự nhận diện Hướng A trước khi viết**, validator chỉ bắt được sau khi đã viết sai. Bằng chứng đã chạy đúng lần sau: `#276888` (2026-08-27, ticket thật) viết đúng khung Hướng A ngay từ đầu — xem `timing-log.md`.

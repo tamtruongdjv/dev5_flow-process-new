@@ -20,6 +20,14 @@ Copy các giá trị dưới vào ghi chú phiên làm việc hoặc env local. 
 
 **Investigation:** lấy từ custom field / mô tả Redmine ticket — **không** hard-code 1 URL chung.
 
+**Spreadsheet per ticket:** tạo `docs/tickets/{redmine-id}/sheet.json`:
+
+```json
+{"spreadsheet_id": "..."}
+```
+
+Script `sync_req_to_sheet.py` **chỉ** đọc file này — không hardcode ticket ID trong script.
+
 **MCP (tùy chọn, không bắt buộc để chạy skill):**
 
 | MCP | Việc |

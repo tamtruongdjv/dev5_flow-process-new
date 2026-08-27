@@ -4,7 +4,7 @@
 
 **File trong skill này:** [`terminology.md`](terminology.md)（bản đồng bộ với GenSpec）.
 
-Khi viết REQ / BA-ONLY:
+Khi viết REQ:
 
 1. Đọc `terminology.md` trước khi dịch / đặt cụm VN.
 2. **Không** tạo biến thể mới nếu bảng đã có dòng khớp / cùng họ từ.
@@ -30,11 +30,13 @@ Khi viết REQ / BA-ONLY:
 - **Viết hoa từ mượn tiếng Anh giữa câu（chốt BA 2026-08-07, sửa lại 2026-08-14）:** loại chung（report, release, option, user, data, download, export, **workform**…）→ viết **thường** giữa câu, chỉ hoa đầu câu/tiêu đề. `workform` đã **bỏ** khỏi danh sách ngoại lệ viết hoa (đảo ngược chốt 2026-08-07 — trước đó ghi nhầm là tên riêng luôn viết hoa). Ngoại lệ còn lại — chỉ các thuật ngữ ghép cụm riêng sau **luôn viết hoa** dù ở giữa câu: **Dayoff Report**, **Work Report**, **Excel**. Vd. đúng: `tạo report`, `2 option`, `đã release`, `雇用形態 (workform)`, `勤務管理簿 (Work Report)`.
 - **mã** (khi nói 職員コード) → **code**
 - Label / tên MH / option có JP: **JP trước** + `（VN）` sau
+- **Trích JP có điều kiện — chỉ khi item đó THẬT SỰ hiển thị trên đúng màn hình đang mô tả** (chốt BA 2026-08-26, #269855): trước khi viết `<code>JP</code>（VN）`, tự hỏi "cụm JP này có xuất hiện làm text/label thật trên MH đang nói tới không?". **Có** → giữ JP + gloss VN ngắn như bình thường. **Không** (vd. field đó không có title/label trên mobile dù bản PC có, hoặc đang mô tả khái niệm nghiệp vụ chứ không phải 1 UI element cụ thể) → **chỉ viết VN**, không chua JP — chua JP cho thứ không hiển thị khiến người đọc tưởng nhầm đó là text thật trên màn hình. Ví dụ sai: `trong bảng 休暇残数` khi mô tả bảng trên Mobile — Mobile **không có title** này (khác PC); đúng: `trong bảng quỹ còn lại`. Cùng REQ nếu 1 màn khác (PC) có title đó thật thì viết `休暇残数 (quỹ còn lại)` bình thường ở phần mô tả PC — không áp dụng ngược cho phần Mobile chỉ vì cùng 1 REQ.
+- **Không dịch VN cho nội dung DÀI** (message lỗi, text tooltip, text popup nguyên câu) — chỉ giữ nguyên JP trong `<code>`, không thêm `（VN...）` phía sau. Gloss `（VN ngắn）` chỉ dành cho **tên/label ngắn** (tên field, tên tab, tên nút…); một câu tooltip/message đầy đủ thì Dev/TE đọc thẳng JP để implement, dịch thêm chỉ làm dài REQ không cần thiết. Ví dụ: giữ `<code>「申請中」の日数は、承認後に残日数へ反映されます。</code>` — **không** thêm `(VN: ...)` phía sau.
 - **Tiêu đề REQ**（dòng `<strong>` đầu Description）: **`AT00xx` + tên chức năng**（vd. `AT0029 休暇履歴（lịch sử nghỉ）`）— **không** ghi thêm tên option/pulldown mới（対象月区分, 出力単位, CSV…）vào tiêu đề; chi tiết option nằm trong **Update**
 - **日跨ぎ / request qua ngày** → **xuyên ngày**（không dùng「qua ngày」）
 - **該当日** → **Target date**（không「ngày áp dụng / ngày nghỉ / ngày tương ứng」）
 - Không jargon kỹ thuật / code / API / tên class / “baseline” / “PR” trong Description giao VN
-- Không note meta（“đúng memo sheet”, “refer …”, “Đợt Nov（BA）”）trong Description — chỉ BA-ONLY; handoff VN **gỡ**
+- Không note meta（“đúng memo sheet”, “refer …”, “Đợt Nov（BA）”）trong Description — ghi `meta.md` / `qa-proposed.md`
 - Nhiều option / ý nhỏ: **mỗi ý một bullet** (`•` / `&nbsp;&nbsp;•`), không liệt kê bằng `/` `,` `;` trên một dòng
 - “Không tìm được trong lịch sử”: viết rõ trường hợp nghiệp vụ（chưa có bản ghi lịch sử / code trống trong khoảng đang chọn）→ dùng code hiện tại（mới nhất）
 
@@ -50,7 +52,7 @@ Khi viết REQ / BA-ONLY:
 - Bịa rule → Q&A
 - Paraphrase MSG JP
 - REQ riêng chỉ-scope NFR
-- Để BA-ONLY trong bản giao team VN
+- Gen khối `## BA-ONLY` trong `requirements.md`（chốt BA 2026-08-21 — ghi chú BA → `meta.md` / `qa-proposed.md`）
 - **Meta nguồn spec trong Description REQ / câu Q&A gửi KH:** không viết「theo SRS」「SRS màn hình」「§1.2.x」「đọc spec」— mô tả **hiện trạng / thay đổi** như sự thật nghiệp vụ; trace nguồn chỉ trong `qa-proposed.md` / `meta.md`（agent nội bộ）
 - **Không trích dẫn ticket khác làm căn cứ cho 1 fact/quyết định trong bullet Hiện tại/Update（chốt BA 2026-08-15）:** vd. không viết `... — theo đúng convention đã áp dụng ở ticket #218479`; chỉ nêu thẳng fact (`tên sheet = ...`), không kèm mệnh đề nguồn gốc "đã áp dụng khi/theo ticket #...". Trace ticket nguồn để trong `qa-proposed.md` (mục Trace / Reference Documents). **Ngoại lệ duy nhất** — bullet `(Tham khảo — đã Release, ticket này không sửa)` dành riêng để giới thiệu 1 màn/option khác đã Release (writing-rules §Cấu trúc bullet Hiện tại/Update) **vẫn được** ghi số ticket, vì cả bullet đó chính là lời giới thiệu, không phải phụ chú gắn thêm vào 1 fact khác. Câu hỏi Q&A gửi khách thì **được** trích ticket làm căn cứ đề xuất (khác REQ Description — Q&A cần giải thích lý do đề xuất cho khách hiểu)
 
@@ -104,11 +106,11 @@ Khi viết REQ / BA-ONLY:
 - **Sheet `1.REQ`:** sync bằng `scripts/sync_req_to_sheet.py`（`textFormatRuns` partial bold）— **không** ghi Description bằng MCP `update_sheet_values` thuần（mất bold）.
 - Cổng router: thiếu `<strong>Hiện tại:` / `Update:` → **ERROR**.
 
-- **備考:** hành vi UI từ Q&A（giữ/reset filter, …）→ ghi **備考** sau Mode B; **không** ghi Q# / trace Q&A vào **備考** hoặc Description handoff — trace chỉ trong `meta.md` / `qa-proposed.md`
+- **備考:** hành vi UI từ Q&A（giữ/reset filter, …）→ ghi **備考** sau Mode B; **không** ghi Q# / trace Q&A vào **備考** hoặc Description handoff — trace chỉ trong `meta.md` / `qa-proposed.md`. Vi phạm thật đã xảy ra (BA review 2026-08-26, #269855): agent ghi `Đã chốt design qua Q1, Q2` vào 備考 — BA sửa lại thành `Tham khảo link design` (người đọc Sheet ngoài BA không cần biết chốt qua Q# nào, chỉ cần biết còn việc phải làm gì / tham chiếu đâu)
 - **Thứ tự REQ:** sort **High** trước **Normal**; đánh lại ID; ưu tiên theo [`code-investigation.md`](code-investigation.md) §5
-- Mode A: BA-ONLY; Mode B handoff team VN: chỉ bảng REQ
+- Mode A/B: `requirements.md` = bảng REQ + mục 2 Reference — **không** `## BA-ONLY`
 - Ticket Web: tra `web-mobile-mapping.md` — ghi thêm Mobile khi cần
-- Payroll: `payroll-req-mode.md`（overview mới vs REQ sửa）
+- Payroll: `payroll-req-mode.md`（overview mới vs REQ sửa）; Hướng A → HTML comment `<!-- Payroll nhánh: Hướng A -->`
 - Có đổi SRS: ghi trong REQ; **update `docs/specs/` chỉ khi BA lệnh**（`srs-update-flow.md`）— Mode A/B **không** đè SRS, **không** tạo file delta
 
 ### Viết ngắn gọn, rõ ý（chốt BA 2026-08-21, ticket #272614）
@@ -121,8 +123,9 @@ Khi viết REQ / BA-ONLY:
 | **Ngoặc vuông cho format cụ thể** | Chỉ bọc **pattern tên** trong `[…]` — label đặt **ngoài**: `Tên file = [Năm_tên bệnh viện_…]`, `Tên sheet = [Employee code_họ tên]` — **không** viết `[Tên file = …]` |
 | **Không dùng "convention"** | Người đọc REQ thường không hiểu — viết **tương tự Work Report（Excel）đã release** hoặc **tương tự format hiện tại** |
 | **Sau Mode B / Q&A** | Chỉ ghi vào Update phần **còn thiếu so với draft** — không copy nguyên câu trả lời Q&A nếu đã được tổng hợp ở bullet khác |
+| **Bullet cha có sub-bullet — không lặp ý** (chốt BA 2026-08-25, ticket #273969) | Khi các sub-bullet `&nbsp;&nbsp;•` bên dưới đã mô tả đủ chi tiết (vị trí, điều kiện, ví dụ…), bullet cha chỉ nêu **tổng quan ngắn gọn** (làm gì, ở đâu) — **không** lặp lại chi tiết đã có ở sub-bullet. Vd. sai: `Thêm 1 dòng "xóa N giờ" riêng, đặt ở cuối danh sách, ngay phía trên bản ghi thu hồi` khi sub-bullet ngay dưới đã có ví dụ nêu rõ đúng vị trí đó — đúng: `Thêm bản ghi xóa quỹ convert vào 休暇簿` rồi để chi tiết vị trí/niên độ trong sub-bullet |
 
-Chạy thêm bộ lọc §5 `accuracy-checklist.md` trước khi báo xong: mỗi bullet phải trả lời「có cần không? đã lặp chưa? có tách đủ nhỏ chưa?」
+Chạy thêm bộ lọc §5 `accuracy-checklist.md` trước khi báo xong: mỗi bullet phải trả lời「có cần không? đã lặp chưa? có tách đủ nhỏ chưa?」— với bullet cha có sub-bullet, hỏi thêm「câu cha có đang nói lại y hệt điều sub-bullet đã nói không?」
 
 ### Cấu trúc bullet Hiện tại / Update（chốt BA 2026-08-07）
 

@@ -60,7 +60,7 @@ Với **mỗi** tiêu chí lọc mới（vd. 対象月区分 = 増減日 vs 該�
 
 ### D. Phạm vi ticket
 
-- [ ] Slide có mục **ngoài scope** rõ → ghi BA-ONLY; **không** hỏi lại trừ khi ticket mơ hồ
+- [ ] Slide có mục **ngoài scope** rõ → ghi `meta.md` / `qa-proposed.md`; **không** hỏi lại trừ khi ticket mơ hồ
 - [ ] **Phạm vi facility**（toàn bộ BV vs một cơ sở）→ hỏi nếu ticket không nói rõ
 
 ### E. Trạng thái UI / filter trên màn（cần cho Dev — hỏi Q&A nếu ticket thêm filter mới）

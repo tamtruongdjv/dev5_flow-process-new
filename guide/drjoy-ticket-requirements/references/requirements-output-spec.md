@@ -12,12 +12,14 @@
 - Một ticket Dev = một file duy nhất, không đánh version riêng.
 - File tồn tại ở **2 trạng thái theo thời gian** — quan trọng khi build tooling downstream:
 
-| Trạng thái | Khi nào | Có heading `## BA-ONLY` không | Ý nghĩa cho Dev/Test |
-| ---------- | ------- | ------------------------------ | --------------------- |
-| **Draft (Mode A)** | Đang chờ Q&A với khách JP | Có | Description còn chuỗi `chờ chốt Q&A #N` → phần đó **chưa nên** bắt đầu code/viết test case |
-| **Handoff (sau Mode B)** | Q&A đã Resolved/Done | Không (đã gỡ) | Description là bản đầy đủ cuối cùng — an toàn để bắt đầu |
+| Trạng thái | Khi nào | Tín hiệu trong file | Ý nghĩa cho Dev/Test |
+| ---------- | ------- | ------------------- | --------------------- |
+| **Draft (Mode A)** | Đang chờ Q&A với khách JP | Còn chuỗi `chờ chốt Q&A #` trong Description, hoặc Status `In Progress` với Notes kiểu "Chờ Q…" | Phần chờ Q&A **chưa nên** bắt đầu code/viết test case cứng |
+| **Handoff (sau Mode B)** | Q&A đã Resolved/Done | Không còn `chờ chốt Q&A #`; Status `Approved` khi đủ triển khai | Description là bản đầy đủ cuối cùng — an toàn để bắt đầu |
 
-**Tín hiệu máy đọc được để phân biệt 2 trạng thái:** heading `## BA-ONLY` còn tồn tại hay không, và có còn chuỗi `chờ chốt Q&A #` trong bất kỳ ô Description nào không.
+**Tín hiệu máy đọc được:** chuỗi `chờ chốt Q&A #` trong ô Description, và/hoặc Status + Notes. (**Không** dùng heading `## BA-ONLY` — skill **không** gen khối đó từ 2026-08-21.)
+
+> Ticket cũ có thể còn sót `## BA-ONLY` — tooling nên **bỏ qua** section đó; nguồn sự thật vẫn là bảng `## 1. Requirements` + `## 2. Reference Documents`.
 
 Chỉ áp dụng cho **tracker Dev, ticket thường** (không phải payroll — xem §7). Bug ticket dùng format khác hoàn toàn (ghi thẳng lên Sheet `1.VN_Report`, không có file `.md` tương ứng) — đừng áp schema này cho Bug.
 
@@ -161,7 +163,7 @@ Bảng HTML thứ hai, 4 cột: `# | URL | 備考/Notes | 記入日`. Chứa lin
 - Số bullet trong `Update:` **không cố định** — không hardcode.
 - Không phải ticket nào cũng có `## 2. Reference Documents` khác rỗng.
 - **Câu hỏi Q&A chi tiết (tiếng Nhật, trạng thái Resolved/Done) không nằm trong `requirements.md`** — nằm ở Sheet Investigation, tab **`2b`** hoặc **`2.Q&A`** tùy template Sheet của từng ticket (một số Investigation Sheet tách riêng `2a`+`2b`, số khác gộp chung một tab `2.Q&A` — tên tab **không cố định**, phải đọc danh sách sheet để biết chính xác), hoặc file nội bộ `qa-proposed.md` (không handoff ra ngoài). Muốn biết "còn gì đang treo", chỉ cần tìm cụm `chờ chốt Q&A #N` ngay trong Description — không cần đọc file khác.
-- File này là **snapshot tại thời điểm đọc** — nếu ticket đang ở trạng thái Draft (còn `## BA-ONLY`), nội dung Update có thể còn đổi sau khi Q&A chốt. Tooling downstream nên kiểm tra lại định kỳ, không cache vĩnh viễn.
+- File này là **snapshot tại thời điểm đọc** — nếu ticket đang Draft (còn `chờ chốt Q&A #` / Status In Progress chờ Q), nội dung Update có thể còn đổi sau khi Q&A chốt. Tooling downstream nên kiểm tra lại định kỳ, không cache vĩnh viễn.
 
 ---
 

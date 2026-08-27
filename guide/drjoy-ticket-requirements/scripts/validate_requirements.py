@@ -48,9 +48,12 @@ PAYROLL_HUONG_A = re.compile(r"Payroll nhánh.*Hướng A", re.I)
 
 
 def is_payroll_huong_a(content: str) -> bool:
-    """Ticket tính lương mới (Hướng A) — REQ ngắn kiểu #265139, không Hiện tại/Update."""
-    ba = content.split("## 1. Requirements", 1)[0]
-    return bool(PAYROLL_HUONG_A.search(ba))
+    """Ticket tính lương mới (Hướng A) — REQ ngắn kiểu #265139, không Hiện tại/Update.
+
+    Marker: HTML comment ``<!-- Payroll nhánh: Hướng A -->`` (hoặc cùng cụm trong file).
+    Không còn phụ thuộc khối ``## BA-ONLY``.
+    """
+    return bool(PAYROLL_HUONG_A.search(content))
 
 
 def extract_req_table(content: str) -> str | None:

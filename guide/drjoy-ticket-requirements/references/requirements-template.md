@@ -13,16 +13,19 @@ docs/tickets/{redmine-id}/
 
 ---
 
-## Hai bước hiển thị (BA vs team VN)
+## Nội dung `requirements.md`（chốt BA 2026-08-21）
 
-| Bước | Khi nào | Nội dung file |
-| ---- | ------- | ------------- |
-| **1 — Gen REQ + Q&A (BA draft)** | Mode A / đang Q&A | Có khối **BA-ONLY**: giới thiệu ticket, Reference, Mapping slide/design, Notes cần confirm / trỏ Q#. **Và** bảng REQ. |
-| **2 — Sau chốt Q&A (handoff team VN)** | Mode B xong, REQ đủ triển khai | **Gỡ toàn bộ BA-ONLY** (intro, reference, mapping, notes confirm). Chỉ còn **một bảng REQ** đã chốt (+ cột Update nếu có) để team VN (Dev/TE) study/làm. |
+**Không** gen khối `## BA-ONLY` trong `requirements.md` — file chỉ gồm:
 
-Mục tiêu: phần bổ trợ chỉ cho BA; output team VN = chi tiết từng REQ đã chốt, không nhiễu.
+| # | Section | Ai đọc |
+| - | ------- | ------ |
+| — | Tiêu đề `# Requirements — Redmine #{id}` (+ HTML comment payroll nếu Hướng A) | — |
+| **1** | **## 1. Requirements** — bảng REQ | Dev / TE / BA |
+| **2** | **## 2. Reference Documents** — link Figma/slide/spec | Dev / TE / BA |
 
-Đánh dấu khối BA bằng HTML comment / heading `## BA-ONLY` để Mode B xóa sạch.
+Ghi chú nội bộ BA (DELTA, Phase B, open Q#, phạm vi ngoài scope, trạng thái SRS, mapping slide chi tiết) → **`meta.md`** và/hoặc **`qa-proposed.md`** — **không** nhét vào `requirements.md`.
+
+Sheet `1.REQ` vốn **không** sync khối BA-ONLY (nếu file cũ còn sót). Ticket cũ còn `## BA-ONLY` → gỡ khi Mode B / khi BA nhờ sạch file; ticket mới **không** tạo.
 
 ---
 
@@ -169,8 +172,8 @@ Ví dụ **sai:** REQ riêng “áp dụng cho tất cả các bệnh viện”.
 
 | Mode | `requirements.md` | Sheet `1.REQ` |
 | ---- | ----------------- | ------------- |
-| **A** | Bảng REQ + khối BA-ONLY; Description có **`Hiện tại:`** + **`Update:`** | Sync **6 cột** — **không** cột Sheet Update |
-| **B** | Update Description từ Q Closed; Status; **gỡ BA-ONLY** khi handoff team VN | Sync Description mới; **thêm** cột `Update yyyy/mm/dd` nếu REQ đổi — `Giữ nguyên` / gạch + xanh |
+| **A** | Bảng REQ (+ mục 2 Reference); Description có **`Hiện tại:`** + **`Update:`** (trừ payroll Hướng A) | Sync **6 cột** — **không** cột Sheet Update |
+| **B** | Update Description từ Q Closed; Status | Sync Description mới; **thêm** cột `Update yyyy/mm/dd` nếu REQ đổi — `Giữ nguyên` / gạch + xanh |
 
 Chi tiết thuật ngữ: `writing-rules.md` + [`terminology.md`](terminology.md) (sync tay với GenSpec).
 
@@ -185,7 +188,7 @@ Sau **## 1. Requirements**, thêm **## 2. Reference Documents** — bảng 4 c�
 | **Nguồn** | Link Figma, slide, spec sheet/doc, payroll… BA đính kèm trên Redmine / ticket |
 | **Notes** | Mô tả nội dung file（vd. `Design Figma AT0029`, `File spec tính lương`）— [`reference-documents.md`](reference-documents.md) |
 | **記入日** | Ngày BA đính kèm hoặc ngày skill thêm |
-| **Handoff VN** | **Giữ** mục 2（không thuộc BA-ONLY） |
+| **Handoff VN** | **Giữ** mục 2 — link design/spec cho Dev/TE |
 | **Sync Sheet** | Cuối tab `1.REQ` — [`investigation-req-sync.md`](investigation-req-sync.md) |
 
 Skeleton HTML: xem [`reference-documents.md`](reference-documents.md) § Cấu trúc.

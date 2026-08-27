@@ -16,18 +16,18 @@
 
 2. **Ticket chỉ nhắc Web** (AT00xx) và **không** tách rõ Mobile  
    → Tra bảng mapping bên dưới (và Sheet master nếu thiếu).  
-   - Có cặp Mobile tương ứng **và** thay đổi **có thể** ảnh hưởng Mobile → **ghi thêm REQ Mobile** (hoặc bullet Mobile trong cùng REQ) + ghi BA-ONLY: có thể tách ticket Mobile sau.  
+   - Có cặp Mobile tương ứng **và** thay đổi **có thể** ảnh hưởng Mobile → **ghi thêm REQ Mobile** (hoặc bullet Mobile trong cùng REQ) + ghi `meta.md` / `qa-proposed.md`: có thể tách ticket Mobile sau.  
    - Mapping trống / chỉ Web → **không** bịa Mobile.
 
 3. **Ticket chỉ nhắc Mobile** (AP90xx) và không tách rõ Web  
-   → Đối xứng: tra Web tương ứng; nếu ảnh hưởng → ghi thêm Web trong REQ + BA-ONLY.
+   → Đối xứng: tra Web tương ứng; nếu ảnh hưởng → ghi thêm Web trong REQ + `meta.md`.
 
 4. **Không chắc ảnh hưởng Mobile/Web**  
-   → Không bịa REQ; ghi **BA-ONLY** hỏi BA / hoặc 1 câu Q&A `2b` nếu cần khách JP.
+   → Không bịa REQ; ghi **`meta.md`** hỏi BA / hoặc 1 câu Q&A `2b` nếu cần khách JP.
 
 5. **Ghi đè / cập nhật** REQ hoặc dữ liệu đã có liên quan mapping: nếu **không chắc** → **confirm BA** trước（tránh ghi đè nhầm）.
 
-6. Handoff team VN: REQ Mobile/Web đã ghi trong bảng; note “tách ticket sau” chỉ ở BA-ONLY (gỡ khi handoff).
+6. Handoff: REQ Mobile/Web đã ghi trong bảng; note “tách ticket sau” chỉ ở `meta.md` / `qa-proposed.md`.
 
 ---
 
