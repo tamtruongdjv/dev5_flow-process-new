@@ -107,6 +107,8 @@ $logs = @(
 )
 Assert-Equal -Actual (Get-LatestLogDate -TimeEntries $logs) -Expected (Get-Date '2026-08-15') -Name 'Get-LatestLogDate: lay ngay muon nhat trong danh sach'
 Assert-Equal -Actual (Get-LatestLogDate -TimeEntries @()) -Expected '' -Name 'Get-LatestLogDate: mang rong -> null'
+Assert-Equal -Actual (Get-EarliestLogDate -TimeEntries $logs) -Expected (Get-Date '2026-07-01') -Name 'Get-EarliestLogDate: lay ngay som nhat trong danh sach'
+Assert-Equal -Actual (Get-EarliestLogDate -TimeEntries @()) -Expected '' -Name 'Get-EarliestLogDate: mang rong -> null'
 
 # --- Test 8: Get-GroupCycleTime -EndMode LastTimeLog ------------------------------------
 # Dung lai $group (root #2000 + sub #2001) da resolve o Test 2 -- root vao In Progress 2026-07-01,
