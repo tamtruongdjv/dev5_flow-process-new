@@ -13,6 +13,9 @@ param(
     [string]$Repo = 'dev5-flow-process',
     [switch]$NoRedmine,
     [switch]$NoBugSummary,
+    [switch]$CheckQuality,
+    [switch]$GroupByEpic,
+    [double]$ReworkThresholdPercent = 10,
     [string]$Project = 'drjoy_vn',
     [string]$Team = 'DEV05',
     [int]$TeamFieldId = 86,
@@ -74,6 +77,36 @@ foreach ($folder in $ticketFolders) {
     $rows += [PSCustomObject]$row
 }
 
+$qualityRows = @()
+if ($CheckQuality) {
+    if ($NoRedmine) {
+        Write-Warning "-CheckQuality can Redmine API, bo qua vi da truyen -NoRedmine."
+    } else {
+        . "C:/Users/tam.truong/Desktop/drjoy/redmine-kit/scripts/lib/get-time-entries.ps1"
+        . "$PSScriptRoot\lib\dev5-flow-quality.ps1"
+        $epicNote = if ($GroupByEpic) { " (gop theo EpicID neu co - LUU Y: ticket cung Epic co the thuoc sprint khac, so lieu tung dong co the tinh chung ca phan viec ngoai sprint nay)" } else { "" }
+        Write-Host ""
+        Write-Host "Dang tinh rework ratio cho tung ticket ($($ticketFolders.Count) ticket, moi ticket duyet toan bo subtask$epicNote - co the mat vai phut)..."
+        foreach ($folder in $ticketFolders) {
+            $ticketId = [int]$folder.name
+            $q = Get-Dev5TicketQuality -Config $cfg -Headers $headers -TicketId $ticketId -ReworkThresholdPercent $ReworkThresholdPercent -GroupByEpic:$GroupByEpic
+            if ($q.Available) {
+                $qualityRows += [PSCustomObject]@{
+                    Ticket             = $ticketId
+                    GroupTicketIds     = $(if ($q.GroupedByEpic -and $q.GroupTicketIds.Count -gt 1) { ($q.GroupTicketIds | ForEach-Object { "#$_" }) -join ', ' } else { '' })
+                    TotalHours         = $q.TotalHours
+                    ReworkHours        = $q.ReworkHours
+                    ReworkRatioPercent = $q.ReworkRatioPercent
+                    OverThreshold      = $q.OverThreshold
+                    BugCount           = $q.BugCount
+                }
+            } else {
+                Write-Warning "  #${ticketId}: bo qua quality check - $($q.Reason)"
+            }
+        }
+    }
+}
+
 $doneCount = ($rows | Where-Object TrangThai -eq 'Hoan tat').Count
 $startedCount = ($rows | Where-Object TrangThai -eq 'Dang lam').Count
 $notStartedCount = ($rows | Where-Object TrangThai -eq 'Chua bat dau').Count
@@ -105,6 +138,21 @@ if (-not $NoRedmine -and -not $NoBugSummary) {
         }
     } else {
         Write-Warning "Bo qua bug summary: $($bugSummary.Reason)"
+    }
+}
+
+if ($qualityRows.Count -gt 0) {
+    $sortedQuality = $qualityRows | Sort-Object ReworkRatioPercent -Descending
+    $overThreshold = @($sortedQuality | Where-Object OverThreshold)
+    Write-Host ""
+    Write-Host "Chat luong / Rework theo ticket (nguong $ReworkThresholdPercent%):"
+    $sortedQuality | Format-Table -AutoSize
+    if ($overThreshold.Count -gt 0) {
+        Write-Host ""
+        Write-Host "CANH BAO: $($overThreshold.Count) ticket vuot nguong rework $ReworkThresholdPercent%:" -ForegroundColor Yellow
+        foreach ($r in $overThreshold) {
+            Write-Host "  - #$($r.Ticket): rework $($r.ReworkRatioPercent)% ($($r.ReworkHours)h / $($r.TotalHours)h), $($r.BugCount) bug" -ForegroundColor Yellow
+        }
     }
 }
 
@@ -158,6 +206,35 @@ if ($bugSummary) {
         }
     } else {
         [void]$md.AppendLine("_Khong lay duoc: $($bugSummary.Reason)_")
+    }
+}
+
+if ($qualityRows.Count -gt 0) {
+    $sortedQuality = $qualityRows | Sort-Object ReworkRatioPercent -Descending
+    $overThreshold = @($sortedQuality | Where-Object OverThreshold)
+    [void]$md.AppendLine("")
+    [void]$md.AppendLine("## Chat luong / Hieu suat (Rework) theo ticket")
+    [void]$md.AppendLine("")
+    [void]$md.AppendLine("Rework Ratio = gio activity 'Bug Fix' / tong gio da log tren toan bo cay subtask cua ticket (de quy nhieu cap).$(if ($GroupByEpic) { ' Gop theo EpicID khi ticket co field nay - xem cot Gop Epic.' }) Nguong: $ReworkThresholdPercent%.")
+    [void]$md.AppendLine("")
+    if ($GroupByEpic) {
+        [void]$md.AppendLine("| Ticket | Gop Epic | Tong gio | Rework (gio) | Rework % | So bug | Vuot nguong |")
+        [void]$md.AppendLine("| --- | --- | --- | --- | --- | --- | --- |")
+        foreach ($r in $sortedQuality) {
+            [void]$md.AppendLine("| #$($r.Ticket) | $($r.GroupTicketIds) | $($r.TotalHours)h | $($r.ReworkHours)h | $($r.ReworkRatioPercent)% | $($r.BugCount) | $(if ($r.OverThreshold) { 'CO' } else { '' }) |")
+        }
+    } else {
+        [void]$md.AppendLine("| Ticket | Tong gio | Rework (gio) | Rework % | So bug | Vuot nguong |")
+        [void]$md.AppendLine("| --- | --- | --- | --- | --- | --- |")
+        foreach ($r in $sortedQuality) {
+            [void]$md.AppendLine("| #$($r.Ticket) | $($r.TotalHours)h | $($r.ReworkHours)h | $($r.ReworkRatioPercent)% | $($r.BugCount) | $(if ($r.OverThreshold) { 'CO' } else { '' }) |")
+        }
+    }
+    if ($overThreshold.Count -gt 0) {
+        [void]$md.AppendLine("")
+        [void]$md.AppendLine("### CANH BAO: $($overThreshold.Count) ticket vuot nguong rework $ReworkThresholdPercent%")
+        [void]$md.AppendLine("")
+        [void]$md.AppendLine("Nen doi chieu RCA (Primary Cause / Summary Reason) cho cac ticket nay truoc khi coi la da dong ho so du lieu chat luong release.")
     }
 }
 
