@@ -34,7 +34,7 @@
 <td width="4%" style="width:4%; white-space:nowrap; vertical-align:middle">2</td>
 <td width="58%" style="width:58%; vertical-align:middle"><strong>AT0029 データダウンロード (download)</strong><br><br><strong>Hiện tại:</strong><br>• File 休暇簿 tạo từ AT0073 hiện tại option <code>帳票</code> của MH để user download<br>• Export nhiều user theo cách hiện tại: file download về là ZIP chứa nhiều file Excel<br>• MH lấy đúng đuôi file (.zip hay .xlsx) theo file thật đã tạo ra<br>• Tên file khi download = [Năm_tên bệnh viện_tên loại report_thời điểm download]<br>&nbsp;&nbsp;• Giữ nguyên đuôi file thật (.xlsx hoặc .zip tùy option đã chọn lúc tạo)<br>&nbsp;&nbsp;• 3 phần đầu (năm, tên bệnh viện, tên loại report) giữ nguyên từ file đã lưu, chỉ đổi phần thời điểm<br><br><strong>Update:</strong><br>• Chọn <code>ユーザーごとに1ファイル</code> trên AT0073: MH vẫn cho download ZIP như hiện tại<br>• Chọn <code>1ファイルにまとめる</code> trên AT0073: MH cho download 1 file Excel duy nhất cho lần tạo đó<br>• Không đổi filter, danh sách, quyền download hay thao tác nào khác của MH<br>• Phạm vi thay đổi: áp dụng cho tất cả các bệnh viện, đối ứng cho tất cả các loại report Dayoff đang có trên màn hình:<br>&nbsp;&nbsp;• 休暇簿（Excel）<br>&nbsp;&nbsp;• 休暇簿（成育医療研究センター）（Excel）<br>&nbsp;&nbsp;• 休暇簿（東京大学）（Excel）</td>
 <td width="8%" style="width:8%; white-space:nowrap; vertical-align:middle">High</td>
-<td width="10%" style="width:10%; white-space:nowrap; vertical-align:middle">In Progress</td>
+<td width="10%" style="width:10%; white-space:nowrap; vertical-align:middle">Approved</td>
 <td width="12%" style="width:12%; vertical-align:middle">Không cần sửa code — MH đã tự lấy đúng đuôi file theo file thật. Test xác nhận lại đúng hành vi này ở cả 2 phía (tạo ở AT0073, download ở AT0029)</td>
 <td width="8%" style="width:8%; white-space:nowrap; vertical-align:middle">2026-08-07</td>
 </tr>
@@ -67,9 +67,9 @@
 </tr>
 <tr>
 <td style="white-space:nowrap; vertical-align:middle">2</td>
-<td style="vertical-align:middle"><a href="https://redmine.famishare.jp/attachments/download/76803/AT0073%E3%81%AE%E5%B8%B3%E7%A5%A8%E4%BD%9C%E6%88%90%E3%81%AE%E5%87%BA%E5%8A%9B%E5%8D%98%E4%BD%8D%E3%81%AE%E3%82%A4%E3%83%A1%E3%83%BC%E3%82%B8.html">Ảnh UI 出力単位</a></td>
-<td style="vertical-align:middle">Ảnh UI 出力単位 (đính kèm #262274)</td>
-<td style="white-space:nowrap; vertical-align:middle">2026-08-07</td>
+<td style="vertical-align:middle"><a href="https://www.figma.com/design/rgi1b93CBrpV1Grbb8mU63/AT_%E5%8B%A4%E6%80%A0%E6%A9%9F%E8%83%BD_PC?node-id=15571-586149&t=jenkAU3hWiZVaCVX-0">Design AT0073</a></td>
+<td style="vertical-align:middle">Design Figma AT0073 Dayoff Report - thêm option mới</td>
+<td style="white-space:nowrap; vertical-align:middle">2026-08-27</td>
 </tr>
 <tr>
 <td style="white-space:nowrap; vertical-align:middle">3</td>
