@@ -155,6 +155,54 @@ khác:
 Lưu ý: `search_issues` filter theo `status: "*"` nếu cần lấy cả ticket đã đóng (mặc định chỉ lấy
 open).
 
+## Mốc bắt đầu (start date) — đổi từ status sang time log thực tế (2026-08-28)
+
+**Đã đổi theo yêu cầu user:** không còn dùng "lần đầu ticket vào status `In Progress`" — vì
+status có thể đổi sớm hơn lúc dev/tester thực sự bắt tay vào làm (đã thấy chênh lệch tới 13 ngày
+ở ticket #269360). Định nghĩa mới: **ngày đầu tiên** một ticket con/cháu thuộc **nhánh
+"CodingPhase" hoặc "Test"** (loại nhánh "BA・ITCom" — chỉ là liên lạc/estimate, không phải code
+hay test thật) được **log time bởi member có tên chứa "Te", "ty", hoặc "ja"** (không phân biệt
+hoa/thường).
+
+**Cấu trúc cây thật hỗ trợ định nghĩa này** (quan sát trên toàn bộ 10 root + 7 sub của 260821):
+mỗi ticket gốc/tách-tháng có tối đa 3 ticket con trực tiếp, tiêu đề luôn bắt đầu bằng 1 trong 3
+tag: `[BA・ITCom]` (hoặc biến thể `[BA・IT Com]`), `[CodingPhase]`, `[Test]`. Toàn bộ ticket
+cháu sâu hơn (`[BE]`, `[FE]`, `[Coding]`, `[Study]`, `[Selftest]`, `[TestDev]`, `[TestFruit]`,
+`[TestStg]`, `[CreateTcs]`, `[BugFruit]`, `[BugDev]`, `[Fixbug]`, `[ShareViewPoint]`, `[C_PR]`...)
+đều nằm dưới 1 trong 2 nhánh `[CodingPhase]`/`[Test]` — **không** nằm dưới `[BA・ITCom]` (nhánh
+này luôn là ticket lá, không có con). Vì vậy cách xác định "nhánh CodingPhase/Test" đơn giản nhất:
+lấy toàn bộ cây con/cháu của root+sub rồi **loại trừ** riêng ticket `[BA・ITCom]` (và cây con của
+nó nếu có).
+
+**Người log "Te/ty/ja" trùng khớp 100% với field 対応者 (Person in-charge, custom field 13)** của
+ticket gốc — đã verify: 7 người xuất hiện trong cf13 của toàn bộ 10 ticket gốc 260821 đều có tên
+chứa 1 trong 3 chuỗi: `dao.tran Ja`(537), `chi.nguyen Te`(553), `hue.dang Te`(451),
+`minh.nguyen Te`(540), `hai.nguyen4 Ja`(567), `vi.do Ty`(524), `huyen.nguyen3 Ja`(682). Có thể
+dùng cf13 để lấy nhanh danh sách user_ids cần lọc thay vì đoán theo tên, nếu ticket khác có
+thành viên khác.
+
+**Cách lấy dữ liệu thật (đã làm tay, chưa viết script tự động):**
+
+1. Xác định id nhánh CodingPhase/Test: `search_issues -subtree_of <root/sub id> -status "*"
+   -fields ["id","subject","parent","spent_hours"]`, loại bỏ ticket có subject bắt đầu
+   `[BA・ITCom]`/`[BA・IT Com]` (và con của nó, nếu có).
+2. Lấy user_ids liên quan: đọc custom field 13 (対応者) của ticket gốc, hoặc dùng cứng 7 id ở
+   trên nếu cùng team/nhóm dev.
+3. `list_time_entries -project drjoy_vn -from <ngày sớm hợp lý, vd đầu sprint trước> -to <hôm
+   nay> -user_ids [<7 id trên>] -max_results 2000` — **quan trọng**: lọc theo `user_ids` trước
+   khi lấy để tránh bị cắt ở mốc 2000 (khác với cách lấy "ngày cuối" ở trên — lọc theo user hẹp
+   hơn nhiều so với lọc theo cả project nên **không bị cắt dữ liệu**, đã verify 1129 entry cho cả
+   10 group, `returned_count` < 2000 nghĩa là đầy đủ, không truncate).
+4. Lọc time entries theo tập id nhánh CodingPhase/Test (bước 1) → `Get-EarliestLogDate` (MIN
+   spent_on) = ngày bắt đầu.
+5. Không có entry nào khớp → phải báo user, không suy diễn (chưa có hàm sẵn xử lý case này, làm
+   tương tự `skip_reason = 'no_time_entries'` của EndMode nếu viết thành script).
+
+**Chưa viết thành hàm/script tái sử dụng được** (khác với `Get-GroupCycleTime -EndMode
+LastTimeLog` đã có sẵn) — mới chỉ làm tay qua chat cho version 260821. Muốn tái sử dụng, cần thêm
+tham số `-StartMode` tương tự `-EndMode`, nhận `-CodingTestTimeEntries` (đã lọc sẵn theo nhánh +
+user) và gọi `Get-EarliestLogDate`.
+
 ## Mốc kết thúc (end date) — 2 chế độ, xem `-EndMode` (đổi mặc định thực tế dùng 2026-08-28)
 
 `Get-GroupCycleTime`/`Invoke-CycleTimeGroupAnalysis` có tham số `-EndMode`:
