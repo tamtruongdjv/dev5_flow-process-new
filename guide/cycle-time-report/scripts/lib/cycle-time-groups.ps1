@@ -93,6 +93,23 @@ function Get-LatestLogDate {
     return ($dates | Sort-Object -Descending | Select-Object -First 1)
 }
 
+function Get-EarliestLogDate {
+    <#
+        Doi xung voi Get-LatestLogDate -- moc thoi gian SOM NHAT trong 1 danh sach time entry.
+        Dung cho dinh nghia "ngay bat dau" = lan dau tien co log time thuc te (thay vi dua vao
+        status ticket), vd chi tinh entry cua nhanh CodingPhase/Test va nguoi log co vai tro
+        Dev/Test cu the -- xem reference.md muc "Moc bat dau (start date)" de biet cach loc truoc
+        khi goi ham nay (ham nay chi tinh MIN thuan tuy, khong tu loc gi ca).
+    #>
+    param([object[]]$TimeEntries)
+    if (-not $TimeEntries -or $TimeEntries.Count -eq 0) { return $null }
+    $dates = @($TimeEntries | ForEach-Object {
+        if ($_.spent_on) { [datetime]$_.spent_on } else { [datetime]$_ }
+    })
+    if ($dates.Count -eq 0) { return $null }
+    return ($dates | Sort-Object | Select-Object -First 1)
+}
+
 function Get-GroupCycleTime {
     <#
         Cycle time cho 1 content group (output cua Resolve-CycleTimeContentGroup):
