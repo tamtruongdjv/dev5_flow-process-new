@@ -155,6 +155,44 @@ khác:
 Lưu ý: `search_issues` filter theo `status: "*"` nếu cần lấy cả ticket đã đóng (mặc định chỉ lấy
 open).
 
+## Mốc kết thúc (end date) — 2 chế độ, xem `-EndMode` (đổi mặc định thực tế dùng 2026-08-28)
+
+`Get-GroupCycleTime`/`Invoke-CycleTimeGroupAnalysis` có tham số `-EndMode`:
+
+- `'Status'` (giá trị mặc định của tham số, giữ để tương thích ngược) — mốc kết thúc = lúc
+  **ticket gốc** chuyển sang 1 trong `EndStatuses` (vd `Released`). Đây là cách tính **ban đầu**
+  của skill (2026-08-27).
+- `'LastTimeLog'` — mốc kết thúc = ngày **log time cuối cùng** (`spent_on` lớn nhất) trong toàn bộ
+  **cây con/cháu thật của Redmine** (`parent_id`/`child_id`, KHÁC với "ticket con" tách tháng qua
+  `relates`) của **cả ticket gốc lẫn ticket tách tháng** (nếu group bị split). **Đây là cách tính
+  user đã chốt dùng thật (2026-08-28)** — lý do: ngày Released chỉ phản ánh lúc Redmine đổi status,
+  có thể trễ vài ngày so với lúc công việc thực sự xong (chờ lịch release), trong khi ngày log
+  time phản ánh đúng lúc còn người thực sự làm việc trên ticket.
+
+Khi dùng `EndMode='LastTimeLog'`, phải tự fetch `-TimeEntries` (mảng object có `.spent_on`) rồi
+truyền vào — hàm KHÔNG tự gọi Redmine. Với `Invoke-CycleTimeGroupAnalysis`, truyền
+`-TimeEntriesByRootId` (hashtable `"<root_id>" -> time entries array`, mỗi entry đã gom đủ toàn bộ
+cây con/cháu của root + sub).
+
+**Cách lấy time entries thật (đã làm tay 260821, chưa viết thành script tự động):**
+
+1. Lấy cây con/cháu: `search_issues -subtree_of <ticket_id> -status "*" -fields ["id","spent_hours"]`
+   cho CẢ root lẫn sub tách tháng. Chỉ giữ id có `spent_hours > 0` (loại bớt hầu hết — phần lớn
+   ticket con/cháu không có giờ log trực tiếp, giờ dồn lên `total_spent_hours` của tổ tiên).
+2. `list_time_entries` của MCP **chỉ nhận 1 `issue_id`/lần gọi** (không nhận mảng) — với hàng
+   trăm ticket con/cháu, tra từng cái sẽ quá tốn request. Giải pháp thay thế đã dùng: gọi
+   `list_time_entries -project drjoy_vn -from <ngày bắt đầu sprint trước> -to <hôm nay>` (không
+   filter issue_id) lấy tối đa `max_results` (2000, kết quả có thể **bị cắt** vì cả team log
+   nhiều hơn 2000 dòng trong khoảng đó), rồi lọc client-side theo tập id đã có ở bước 1.
+   - Kết quả trả về có vẻ sắp **mới nhất trước** (entry đầu tiên khi query `max_results=1` không
+     filter gì luôn là ngày hôm nay) — vì mục đích chỉ cần MAX(spent_on), bị cắt bớt entry CŨ
+     không ảnh hưởng kết quả, chỉ cần tin sort order là mới→cũ.
+   - **Giới hạn phải nói rõ với user**: cách này KHÔNG lấy được full lịch sử time log (không dùng
+     để cộng tổng giờ), chỉ đủ tin cậy để tìm NGÀY CUỐI CÙNG. Muốn chính xác tuyệt đối phải gọi
+     `list_time_entries -issue_id <id>` cho từng ticket một (tốn request hơn nhiều).
+3. Ticket/group không có bất kỳ id nào trong cây có `spent_hours > 0`, hoặc không tìm thấy entry
+   nào khớp → `skip_reason = 'no_time_entries'`, không suy diễn ngày.
+
 ## Logic "content group" — ticket gốc bị tách thành nhiều ticket con (2026-08-27)
 
 Nghiệp vụ thật: 1 ticket gốc (Prod Release = Yes) có thể được PM tách trước thành nhiều ticket
