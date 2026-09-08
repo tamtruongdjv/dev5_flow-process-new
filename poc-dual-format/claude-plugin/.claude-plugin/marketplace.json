@@ -1,0 +1,14 @@
+{
+    "name":  "dev5-flow",
+    "owner":  {
+                  "name":  "Dev5",
+                  "email":  "tam.truong@drjoy.jp"
+              },
+    "plugins":  [
+                    {
+                        "name":  "dev5-flow",
+                        "source":  "./plugins/dev5-flow",
+                        "description":  "Bo skill pipeline BA -\u003e Dev -\u003e Test cua team Dev5 (module Attendance)"
+                    }
+                ]
+}
