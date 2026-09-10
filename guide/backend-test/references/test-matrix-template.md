@@ -13,15 +13,23 @@ Append to plan or write `cursor-docs/#{ticket}-{slug}-test-matrix.md`.
 
 ## Matrix
 
-| ID | REQ | Scenario | Type | Input summary | Expected | Test method |
-|----|-----|----------|------|---------------|----------|-------------|
-| T1 | 1 | Option `すべて` — full list | Unit | filter=ALL | All records | `testFilterAll_returnsAllRecords` |
-| T2 | 1 | Option `処理済み` | Unit | filter=DONE | Subset | `testFilterDone_…` |
-| T3 | 1 | Null officeId | Unit | officeId=null | Validation error | `testGet_whenOfficeIdNull_throws` |
-| T4 | 2 | Export respects filter | Regression | filter applied | CSV rows match | `testExport_…` |
-| T5 | 1 | Proto field round-trip | Contract | status=DONE | Builder maps | `testListRequestsGrpc_…` |
+Required columns: **ID**, **REQ**, **Scenario**, **Type**. Optional: **Status** (pass/fail/blocked/skip/pending) for handoff to `@requirement-verification`.
+
+| ID | REQ | Scenario | Type | Input summary | Expected | Test method | Status |
+|----|-----|----------|------|---------------|----------|-------------|--------|
+| T1 | 1 | Option `すべて` — full list | Unit | filter=ALL | All records | `testFilterAll_returnsAllRecords` | pass |
+| T2 | 1 | Option `処理済み` | Unit | filter=DONE | Subset | `testFilterDone_…` | pass |
+| T3 | 1 | Null officeId | Unit | officeId=null | Validation error | `testGet_whenOfficeIdNull_throws` | pass |
+| T4 | 2 | Export respects filter | Regression | filter applied | CSV rows match | `testExport_…` | pass |
+| T5 | 1 | Proto field round-trip | Contract | status=DONE | Builder maps | `testListRequestsGrpc_…` | pending |
 
 **Type:** Unit \| Integration \| Repository \| Contract \| Regression \| Happy \| Edge \| Negative
+
+Validate before sign-off:
+
+```bash
+python .cursor/skills/backend-test/scripts/validate_test_matrix.py cursor-docs/#{ticket}-test-matrix.md
+```
 
 ## Coverage map (after writing tests)
 

@@ -62,7 +62,7 @@ Use when building test matrix from REQ **Update** bullets or changed method sign
 | Day with no request | Default / zero per setEmptyDefaultValue |
 | Month aggregate | Sum boundary; empty month |
 
-Follow [guide-attendance-payroll-instruction-tests.mdc](../../../rules/guide-attendance-payroll-instruction-tests.mdc) for new hospital — do not copy unrelated hospital test wholesale.
+Route ticket type first → [payroll-test-routing.md](payroll-test-routing.md). Follow [guide-attendance-payroll-instruction-tests.mdc](../../../rules/guide-attendance-payroll-instruction-tests.mdc) for new hospital — do not copy unrelated hospital test wholesale.
 
 ## Test quality bar
 
