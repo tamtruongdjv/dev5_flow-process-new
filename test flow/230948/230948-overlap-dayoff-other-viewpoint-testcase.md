@@ -1,166 +1,2626 @@
 # Viewpoint & Test Case — #230948 Overlap 休暇申請 ↔ その他申請
 
+```
+Mode: viewpoint → tc
+Skill: viet-viewpoint-testcase (theo màn → H/M/L; default + legacy)
+```
+
 | Mục | Nội dung |
 |-----|----------|
 | Ticket | #230948 |
-| Nguồn | `requirements.md`, `230948-overlap-dayoff-other-implementation-plan.md`, `230948-overlap-dayoff-other-impact-investigation.md`, `230948-overlap-dayoff-other-req-verification.md`, `230948-overlap-dayoff-other-test-matrix.md` |
-| Màn hình | AT0026 (setting), AT0024 (submit web), AT0022 (approve), AP9005 (submit mobile) |
-| Skill | `viet-viewpoint-testcase` — mode `viewpoint` → `tc` |
+| Nguồn | `requirements.md` + impact/plan/verification/test-matrix |
+| Screen (C2) | AT0026, AT0024, AT0022 |
+| Screen (C4) | AP9005, AP9007 |
+| Thứ tự TC | **AT0026 → AT0024(その他→休暇) → AT0022(その他→休暇) → AP9005 → AP9007**; trong mỗi loại **H→M→L** |
 
-**Scope in:** checkbox `休暇申請と重複時申請不可` per lý do (`申請項目`) trong option その他 tại AT0026 (theo tháng); bắt buộc nhập giờ khi flag ON; chặn overlap 2 chiều giữa その他 (flag ON) và 休暇 khi tạo (AT0024/AP9005) và khi approve (AT0022); áp dụng cho new (`申請中`) + approved (`承認済`); 終日休/半日休 lấy giờ plan; dải ngày check theo từng ngày; áp dụng mọi bệnh viện.
+**Scope in:** checkbox overlap (default OFF); create/approve 2 chiều; AP9005 parity AT0024 (self only); **AP9007 parity AT0022** (BE chung, FE mobile không sửa — vẫn test đủ).
 
-**Scope out:** overlap với 残業/研鑽/当直/休日出勤/事前残業; FE chi tiết UI popup (đã handle ở dev khác); batch/shift/calendar (không có caller).
+**Scope out:** overlap 残業/研鑽/当直/…; FE popup chi tiết ngoài message/code; batch/shift/calendar; **request hộ người khác** (chỉ AT0024 — AP9005 không có).
+
+**Message SSOT:**
+
+| Case | Code | Message |
+|------|------|---------|
+| Chặn その他 (đã có 休暇) | `AT0024_E021` / approve `AT0022_E046` | `指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。` |
+| Chặn 休暇 (đã có その他 flag ON) | `AT0024_E021` / `AT0022_E046` | `指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。` |
+| Thiếu giờ | `AT0024_E063` | (message E063 hiện có) |
+| Leave-leave create / approve | `AT0024_E003` / `AT0022_E016` | (giữ nguyên) |
+
+**Ngày cố định:** `date=2026-10-01`. `reason=出張`, `reason_B=学会`.
 
 ---
 
-## 1. Viewpoint
+## 1. Viewpoint (nhóm theo màn)
 
-| Input | Output | Priority |
-|-------|--------|----------|
-| AT0026 — bật checkbox `休暇申請と重複時申請不可` cho 1 lý do その他 (vd 出張) của tháng đang chỉnh, Save | Checkbox lưu ON cho đúng lý do + đúng tháng đó; các lý do khác trong その他 không đổi | H |
-| AT0026 — tắt checkbox đã bật, Save | Checkbox lưu OFF; request その他 lý do đó không còn bị check overlap/bắt buộc giờ | M |
-| AT0026 — lý do mới / tháng chưa từng setting | Checkbox mặc định OFF | M |
-| AT0026 — bật checkbox ở tháng N, tháng N+1 giữ nguyên chưa chỉnh | Setting tháng N+1 không bị ảnh hưởng bởi thay đổi ở tháng N | M |
-| AT0026 — bật checkbox cho lý do A, lý do B (khác) trong その他 không đổi | Chỉ lý do A bị áp flag; request lý do B không bị bắt buộc giờ/không check overlap | M |
-| AT0024/AP9005 — tạo その他 lý do có flag ON, để trống Start/End | Chặn gửi, hiển thị error bắt buộc nhập giờ (message tương ứng AT0024_E063) | H |
-| AT0024/AP9005 — tạo その他 lý do có flag ON, nhập giờ hợp lệ, không trùng 休暇 nào | Gửi thành công | H |
-| AT0024/AP9005 — tạo その他 lý do flag ON, giờ trùng 休暇 (`申請中`) đã có của chính user | Chặn gửi; message: `指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。` | H |
-| AT0024/AP9005 — tạo その他 lý do flag ON, giờ trùng 休暇 (`承認済`) đã có của chính user | Chặn gửi; cùng message như trên | H |
-| AT0024/AP9005 — tạo その他 lý do flag OFF, giờ trùng 休暇 đã có | Gửi thành công (giữ hành vi cũ, không check overlap) | M |
-| AT0024/AP9005 — tạo その他 lý do flag ON đồng thời bật `代償休息` | Vẫn bắt buộc nhập giờ (không phụ thuộc `代償休息` như logic cũ) | M |
-| AT0024/AP9005 — tạo 休暇 trùng その他 (flag ON, `申請中`) đã có | Chặn gửi; message: `指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。` | H |
-| AT0024/AP9005 — tạo 休暇 trùng その他 (flag ON, `承認済`) đã có | Chặn gửi; cùng message như trên | H |
-| AT0024/AP9005 — tạo 休暇 trùng その他 nhưng lý do đó flag OFF | Gửi thành công (không chặn) | M |
-| AT0024/AP9005 — tạo 休暇 dạng `終日休`/`半日休` (không có giờ cụ thể) trùng khung giờ plan (`勤務予定`/`所定時間`) với その他 (flag ON) đã có | Chặn gửi (hệ thống lấy giờ plan của ngày đó làm giờ 休暇 để so sánh) | H |
-| AT0024/AP9005 — tạo 休暇 `終日休`/`半日休` nhưng giờ plan không trùng その他 (flag ON) | Gửi thành công | M |
-| AT0024/AP9005 — tạo その他/休暇 dải ngày (`期間で指定`), chỉ 1 vài ngày trong dải trùng giờ với request kia | Chỉ chặn nếu có ít nhất 1 ngày trong dải trùng; message nêu rõ theo case | H |
-| AT0024/AP9005 — その他 gửi trước, 休暇 gửi sau bị trùng giờ | 休暇 (gửi sau) bị chặn — không phân biệt loại nào gửi trước | M |
-| AT0024/AP9005 — 休暇 gửi trước, その他 gửi sau bị trùng giờ | その他 (gửi sau) bị chặn | M |
-| AT0024/AP9005 — その他 flag ON, giờ liền kề (endその他 = start休暇, không overlap thực) | Không bị chặn (boundary — không tính là trùng) | M |
-| AT0024/AP9005 — その他 flag ON, giờ overlap một phần (partial overlap) với 休暇 | Chặn gửi | H |
-| Regression AT0024 — 休暇 trùng 休暇 khác (leave-leave, không liên quan その他) | Hành vi giữ nguyên như cũ, chặn với `AT0024_E003` | H |
-| AT0022 — Admin approve その他 (flag ON) đang trùng giờ với 休暇 hiện có (new/approved) | Chặn approve; hiển thị message lỗi tương ứng | H |
-| AT0022 — Admin approve 休暇 đang trùng giờ với その他 (flag ON) hiện có (new/approved) | Chặn approve; hiển thị message lỗi tương ứng | H |
-| AT0022 — approve request その他/休暇 đã tồn tại **trước khi** Admin bật checkbox ở AT0026, nay đang trùng giờ | Vẫn bị chặn approve (áp dụng cả request tạo trước khi bật flag) | H |
-| AT0022 — approve khi lý do その他 flag OFF, dù trùng giờ với 休暇 | Approve thành công, không chặn | M |
-| AT0022 — approve batch nhiều request cùng lúc, chỉ 1 request trong batch bị overlap | Chỉ request overlap bị chặn/báo lỗi; request khác không bị ảnh hưởng | M |
-| Regression AT0022 — approve 休暇 trùng 休暇 khác (leave-leave) | Hành vi giữ nguyên, chặn với `AT0022_E016` | H |
-| AT0026 — export CSV setting その他 sau khi bật checkbox | Cột `休暇申請と重複時申請不可` = giá trị tương ứng ON theo spec | M |
-| AT0026 — import CSV cột checkbox = giá trị ON/OFF hợp lệ | Setting cập nhật khớp giá trị import | M |
-| AT0026 — import CSV cột checkbox giá trị không hợp lệ / thiếu cột | Không áp sai giá trị; error hoặc giữ nguyên setting cũ theo spec, không crash | L |
-| Nhiều bệnh viện — bật checkbox ở bệnh viện A | Bệnh viện B không bị ảnh hưởng (setting theo từng bệnh viện) | M |
-| AT0024/AP9005 — その他 flag ON, nhập Start > End (giờ không hợp lệ) | Error validate định dạng giờ (không liên quan riêng ticket này nhưng phải không crash/behave đúng) | L |
-| AT0024/AP9005 — その他 flag ON, check overlap với 休暇 của **user khác** (không phải chính mình) | Không bị chặn (chỉ so sánh trong phạm vi request của cùng 1 user) | M |
-| Mobile AP9005 — hành vi đồng nhất với AT0024 cho toàn bộ case trên (require time / overlap 2 chiều / new+approved / 終日休/半日休 / dải ngày) | Kết quả giống hệt AT0024 tương ứng | H |
+### AT0026
+
+| # | Input | Output | Priority |
+|---|-------|--------|----------|
+| V1 | [Default] Lý do/tháng **chưa từng Save** checkbox mới — mở popup 説明 | `checkbox.休暇申請と重複時申請不可=OFF` (default lúc release) | H |
+| V2 | Bật checkbox cho `出張`, Save, mở lại | Checkbox=ON đúng lý do + tháng | H |
+| V3 | Tắt checkbox đã ON, Save | Checkbox=OFF | M |
+| V4 | Tháng N+1 chưa chỉnh sau khi bật tháng N | Tháng N+1 vẫn OFF / không đổi theo N | M |
+| V5 | Bật lý do A; kiểm tra lý do B | A=ON; B=OFF | M |
+| V6 | [Compat] `テキスト入力を必須` đang ON — Save flag overlap mới | `requireComment` vẫn ON; flag overlap lưu đúng | M |
+| V7 | Export CSV sau khi ON | Cột `休暇申請と重複時申請不可`=`あり` | L |
+| V8 | Import CSV `あり`/`なし` | Checkbox khớp import | L |
+| V9 | Import CSV invalid / thiếu cột | Không áp sai; error hoặc giữ cũ; no_crash | L |
+| V10 | Bệnh viện A bật; kiểm tra B | B không đổi | L |
+
+### AT0024
+
+| # | Input | Output | Priority |
+|---|-------|--------|----------|
+| V11 | [その他] その他 flag ON thiếu giờ → blocked | Submit=blocked | H |
+| V12 | [その他] その他 flag ON không trùng → success | Submit=success | H |
+| V13 | [その他] その他 flag ON trùng 休暇 申請中 → blocked | Submit=blocked | H |
+| V14 | [その他] その他 flag ON trùng 休暇 承認済 → blocked | Submit=blocked | M |
+| V15 | [その他] その他 flag OFF trùng 休暇 → success | Submit=success | M |
+| V16 | [その他] Flag ON + 代償休息 ON vẫn bắt buộc giờ | Submit=blocked | M |
+| V17 | [その他] Boundary end=start → success | Submit=success | M |
+| V18 | [その他] [Legacy] Default OFF — その他 trùng 休暇 data cũ → success | Submit=success | M |
+| V19 | [その他] Partial overlap → blocked | Submit=blocked | L |
+| V20 | [その他] Overlap 休暇 user khác → success | Submit=success | L |
+| V21 | [その他] Start > End | Submit=blocked | L |
+| V22 | [休暇] 休暇 trùng その他 flag ON 申請中 → blocked | Submit=blocked | H |
+| V23 | [休暇] 終日休 plan trùng その他 → blocked | Submit=blocked | M |
+| V24 | [休暇] 休暇 trùng その他 承認済 → blocked | Submit=blocked | L |
+| V25 | [休暇] 休暇 vs その他 flag OFF → success | Submit=success | L |
+| V26 | [休暇] 終日休 plan không trùng → success | Submit=success | L |
+| V27 | [休暇] 期間で指定 — ngày giữa dải trùng | Submit=blocked | L |
+| V28 | [休暇] Regression leave-leave | Submit=blocked | L |
+
+> Trong MH: **その他** rồi **休暇**; mỗi loại H→M→L.
+
+### AT0022
+
+| # | Input | Output | Priority |
+|---|-------|--------|----------|
+| V29 | [その他] Approve その他 flag ON trùng 休暇 申請中 → blocked | Approve=blocked | H |
+| V30 | [その他] Approve その他 flag ON không trùng → success | Approve=success | H |
+| V31 | [その他] Approve その他 flag ON trùng 休暇 承認済 → blocked | Approve=blocked | M |
+| V32 | [その他] Approve その他 flag OFF dù trùng → success | Approve=success | M |
+| V33 | [その他] Approve その他 boundary end=start → success | Approve=success | M |
+| V34 | [その他] [Legacy] Approve その他 tạo trước khi bật flag → blocked | Approve=blocked | M |
+| V35 | [その他] Approve その他 partial overlap → blocked | Approve=blocked | L |
+| V36 | [その他] Approve その他 — 休暇 user khác → success | Approve=success | L |
+| V37 | [その他] Approve batch — chỉ overlap blocked | REQ_OVL_OTHER.Approve=blocked | L |
+| V38 | [休暇] Approve 休暇 trùng その他 flag ON 申請中 → blocked | Approve=blocked | H |
+| V39 | [休暇] Approve 休暇 không trùng → success | Approve=success | H |
+| V40 | [休暇] Approve 終日休 plan trùng その他 → blocked | Approve=blocked | M |
+| V41 | [休暇] Approve 休暇 flag OFF dù trùng → success | Approve=success | M |
+| V42 | [休暇] Approve 休暇 trùng その他 承認済 → blocked | Approve=blocked | L |
+| V43 | [休暇] Approve 終日休 plan không trùng → success | Approve=success | L |
+| V44 | [休暇] [Legacy] Approve 休暇 tạo trước khi bật flag → blocked | Approve=blocked | L |
+| V45 | [休暇] Regression leave-leave approve | Approve=blocked | L |
+
+> Approve web: **その他** rồi **休暇**; success + blocked overlap.
+
+### AP9005 (= parity AT0024 create; chỉ self)
+
+| # | Input | Output | Priority |
+|---|-------|--------|----------|
+| V46 | [その他] その他 flag ON thiếu giờ → blocked | Submit=blocked | H |
+| V47 | [その他] その他 flag ON không trùng → success | Submit=success | H |
+| V48 | [その他] その他 flag ON trùng 休暇 申請中 → blocked | Submit=blocked | H |
+| V49 | [その他] その他 flag ON trùng 休暇 承認済 → blocked | Submit=blocked | M |
+| V50 | [その他] その他 flag OFF trùng 休暇 → success | Submit=success | M |
+| V51 | [その他] Flag ON + 代償休息 ON vẫn bắt buộc giờ | Submit=blocked | M |
+| V52 | [その他] Boundary end=start → success | Submit=success | M |
+| V53 | [その他] [Legacy/Default] Default OFF — その他 trùng 休暇 data cũ → success | Submit=success | M |
+| V54 | [その他] Partial overlap → blocked | Submit=blocked | L |
+| V55 | [その他] Overlap 休暇 user khác → success | Submit=success | L |
+| V56 | [その他] Start > End | Submit=blocked | L |
+| V57 | [休暇] 休暇 trùng その他 flag ON 申請中 → blocked | Submit=blocked | H |
+| V58 | [休暇] 終日休 plan trùng その他 → blocked | Submit=blocked | M |
+| V59 | [休暇] 休暇 trùng その他 承認済 → blocked | Submit=blocked | L |
+| V60 | [休暇] 休暇 vs その他 flag OFF → success | Submit=success | L |
+| V61 | [休暇] 終日休 plan không trùng → success | Submit=success | L |
+| V62 | [休暇] 期間で指定 — ngày giữa dải trùng | Submit=blocked | L |
+| V63 | [休暇] Regression leave-leave | Submit=blocked | L |
+
+> Parity AT0024 create; **その他** rồi **休暇**; chỉ self.
+
+### AP9007 (= parity AT0022 approve; BE chung)
+
+| # | Input | Output | Priority |
+|---|-------|--------|----------|
+| V64 | [その他] Approve その他 flag ON trùng 休暇 申請中 → blocked | Approve=blocked | H |
+| V65 | [その他] Approve その他 flag ON không trùng → success | Approve=success | H |
+| V66 | [その他] Approve その他 flag ON trùng 休暇 承認済 → blocked | Approve=blocked | M |
+| V67 | [その他] Approve その他 flag OFF dù trùng → success | Approve=success | M |
+| V68 | [その他] Approve その他 boundary end=start → success | Approve=success | M |
+| V69 | [その他] [Legacy] Approve その他 tạo trước khi bật flag → blocked | Approve=blocked | M |
+| V70 | [その他] Approve その他 partial overlap → blocked | Approve=blocked | L |
+| V71 | [その他] Approve その他 — 休暇 user khác → success | Approve=success | L |
+| V72 | [休暇] Approve 休暇 trùng その他 flag ON 申請中 → blocked | Approve=blocked | H |
+| V73 | [休暇] Approve 休暇 không trùng → success | Approve=success | H |
+| V74 | [休暇] Approve 終日休 plan trùng その他 → blocked | Approve=blocked | M |
+| V75 | [休暇] Approve 休暇 flag OFF dù trùng → success | Approve=success | M |
+| V76 | [休暇] Approve 休暇 trùng その他 承認済 → blocked | Approve=blocked | L |
+| V77 | [休暇] Approve 終日休 plan không trùng → success | Approve=success | L |
+| V78 | [休暇] [Legacy] Approve 休暇 tạo trước khi bật flag → blocked | Approve=blocked | L |
+| V79 | [休暇] Regression leave-leave approve | Approve=blocked | L |
+
+> Mobile approve parity AT0022; FE không sửa nhưng vẫn test đủ. Không batch.
 
 ```
-Mode: viewpoint → tc
+Mode: viewpoint
 Sẵn sàng viết TC: Có
-Viewpoint coverage: 34 dòng / AT0026, AT0024, AT0022, AP9005
-TC ước tính: ~48 case (map 1:1 ~ 1:1.5 từ Viewpoint, có tách thêm positive/negative)
+Viewpoint: 79 dòng (approve tách 申請種別 + AP9007)
+TC: 79 case — MH → 申請種別 → H/M/L
 ```
 
 ---
 
 ## 2. Test Case
 
-### Metadata đầu file (map Sheet C1–C4)
+### Metadata
 
 | Field | Value |
 |-------|-------|
 | Module (C1) | Attendance |
 | Screen (C2) | AT0026, AT0024, AT0022 |
-| Creator (C3) | `{{creator_display}}` *(People chip trên Sheet — điền khi import Sheet)* |
-| Screen (C4) | AP9005 |
+| Creator (C3) | `{{creator_display}}` |
+| Screen (C4) | AP9005, AP9007 |
 
-**Precondition chung:**
-- User có tài khoản nhân viên (submit request) và tài khoản Admin (approve) trên cùng bệnh viện test.
-- AT0026 đã mở option `その他`, có sẵn lý do test (vd `出張`) với checkbox `休暇申請と重複時申請不可` — trạng thái theo từng TC.
-- User có sẵn ít nhất 1 request `休暇` và 1 request `その他` mẫu để tạo tình huống trùng/không trùng khi cần (tạo trong bước Preconditions riêng của từng TC nếu không dùng chung).
+### Precondition chung
 
----
-
-### H (13 case) — chạy Jackfruit + Dev + Stg
-
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 1 | AT0026 | Config checkbox | Bật checkbox cho 1 lý do, Save | Precondition chung; checkbox đang OFF | 1. Mở AT0026 → option その他 → lý do `出張` 2. Mở popup 説明 (icon bút) 3. Bật checkbox `休暇申請と重複時申請不可` 4. Save | 1. Checkbox giữ ON sau khi mở lại 2. Chỉ áp dụng cho lý do `出張` của tháng đang chỉnh, lý do khác/tháng khác không đổi | H |
-| 2 | AT0024 | その他 submit | その他 flag ON — thiếu giờ Start/End bị chặn | Lý do `出張` flag ON (TC1) | 1. Mở AT0024, chọn その他 → lý do `出張` 2. Không nhập Start/End 3. Nhấn gửi | Chặn gửi; hiển thị error bắt buộc nhập giờ (message AT0024_E063) | H |
-| 3 | AT0024 | その他 submit | その他 flag ON, giờ hợp lệ, không trùng 休暇 → thành công | Lý do `出張` flag ON; user chưa có 休暇 trùng giờ | 1. Mở AT0024, chọn その他 → lý do `出張` 2. Nhập Start=09:00, End=10:00 (ngày X) 3. Gửi | Gửi thành công; request その他 ở trạng thái 申請中 | H |
-| 4 | AT0024 | その他 vs 休暇 (新規) | その他 flag ON trùng giờ 休暇 申請中 → chặn | Lý do flag ON; user đã có 休暇 09:00–11:00 ngày X, trạng thái 申請中 | 1. Mở AT0024, chọn その他 → lý do `出張` 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Chặn gửi; message: `指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。` | H |
-| 5 | AT0024 | その他 vs 休暇 (承認済) | その他 flag ON trùng giờ 休暇 đã 承認済 → chặn | Lý do flag ON; user đã có 休暇 09:00–11:00 ngày X, trạng thái 承認済 | 1. Mở AT0024, chọn その他 → lý do `出張` 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Chặn gửi; cùng message như TC4 | H |
-| 6 | AT0024 | 休暇 vs その他 (新規) | 休暇 trùng その他 flag ON 申請中 → chặn | Lý do flag ON; user đã có その他 (lý do `出張`) 09:00–10:00 ngày X, 申請中 | 1. Mở AT0024, chọn 休暇 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Chặn gửi; message: `指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。` | H |
-| 7 | AT0024 | 休暇 vs その他 (承認済) | 休暇 trùng その他 flag ON đã 承認済 → chặn | Lý do flag ON; その他 09:00–10:00 ngày X đã 承認済 | 1. Mở AT0024, chọn 休暇 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Chặn gửi; cùng message như TC6 | H |
-| 8 | AT0024 | 休暇 終日休/半日休 vs その他 | 休暇 終日休 (lấy giờ plan) trùng その他 flag ON → chặn | Lý do flag ON; ngày X có 勤務予定 09:00–18:00; その他 09:00–10:00 ngày X đã tồn tại | 1. Mở AT0024, chọn 休暇 → loại 終日休, ngày X (không nhập giờ) 2. Gửi | Hệ thống lấy giờ plan 09:00–18:00 làm giờ 休暇 để so sánh; overlap với その他 → chặn gửi, đúng message | H |
-| 9 | AT0024 | Dải ngày (期間で指定) | Request dải ngày — chỉ ngày trùng bị chặn | Lý do flag ON; その他 09:00–10:00 ngày giữa dải (vd ngày X+1) đã tồn tại | 1. Mở AT0024, chọn 休暇 → `期間で指定` từ ngày X đến X+2, giờ mỗi ngày 09:30–10:30 2. Gửi | Chặn gửi do ngày X+1 trong dải trùng giờ với その他; message nêu đúng ngày/loại trùng theo spec | H |
-| 10 | AT0024 | Overlap một phần | その他 flag ON overlap một phần với 休暇 (không trùng toàn bộ) → vẫn chặn | Lý do flag ON; 休暇 09:00–11:00 ngày X đã tồn tại | 1. Mở AT0024, その他 lý do `出張` 2. Nhập Start=10:30, End=12:00 ngày X (chỉ overlap 30 phút cuối) 3. Gửi | Chặn gửi vì có phần overlap; đúng message | H |
-| 11 | AT0024 | Regression leave-leave | 休暇 trùng 休暇 khác — hành vi cũ giữ nguyên | User đã có 休暇 khác 09:00–10:00 ngày X, 申請中 | 1. Mở AT0024, chọn 休暇 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Chặn gửi với message/mã lỗi `AT0024_E003` như hành vi cũ (không đổi) | H |
-| 12 | AT0022 | Approve その他 vs 休暇 | Approve その他 flag ON đang trùng 休暇 → chặn | その他 (flag ON) và 休暇 cùng user trùng giờ, cả 2 đang 申請中 (tạo bằng cách bypass hoặc data seed nếu create đã chặn — theo hướng dẫn tester môi trường) | 1. Đăng nhập Admin, mở AT0022 2. Chọn approve request その他 đang trùng giờ 休暇 3. Xác nhận approve | Chặn approve; hiển thị message lỗi tương ứng overlap cross-type | H |
-| 13 | AT0022 | Approve request tạo trước khi bật flag | Approve request cũ (tạo trước khi bật checkbox) vẫn bị chặn nếu trùng giờ | Request その他 tạo khi flag còn OFF, sau đó Admin bật flag ở AT0026, request vẫn 申請中 và trùng giờ với 休暇 hiện có | 1. Xác nhận flag đang ON tại AT0026 2. Mở AT0022, approve request その他 tạo trước đó 3. Xác nhận | Chặn approve dù request được tạo trước khi bật flag; message lỗi tương ứng | H |
-
-### M (17 case) — chạy Jackfruit + Dev; Skip Stg
-
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 14 | AT0026 | Config checkbox | Tắt checkbox đã bật, Save | Lý do `出張` đang flag ON | 1. Mở AT0026 → lý do `出張` → popup 説明 2. Tắt checkbox 3. Save | Checkbox lưu OFF; request その他 lý do này không còn bị bắt buộc giờ/overlap check | M |
-| 15 | AT0026 | Config checkbox | Lý do mới / tháng chưa setting → mặc định OFF | Lý do hoặc tháng chưa từng chỉnh checkbox này | 1. Mở AT0026, lý do/tháng mới 2. Mở popup 説明 | Checkbox mặc định OFF | M |
-| 16 | AT0026 | Config theo tháng | Setting tháng N không ảnh hưởng tháng N+1 | Checkbox tháng N đang OFF, tháng N+1 chưa chỉnh | 1. Bật checkbox tháng N, Save 2. Chuyển sang xem tháng N+1 | Setting tháng N+1 vẫn giữ trạng thái cũ (không đổi theo tháng N) | M |
-| 17 | AT0026 | Config theo lý do | Bật checkbox lý do A, lý do B khác không đổi | 2 lý do その他: A (`出張`), B (`学会`), cả 2 đang OFF | 1. Bật checkbox cho lý do A, Save 2. Kiểm tra popup 説明 của lý do B | Lý do A = ON; lý do B vẫn OFF | M |
-| 18 | AT0024 | その他 submit | その他 flag OFF, trùng giờ 休暇 → vẫn gửi thành công | Lý do `出張` flag OFF; user có 休暇 09:00–10:00 ngày X | 1. Mở AT0024, その他 lý do `出張` 2. Nhập Start=09:30, End=10:00 ngày X 3. Gửi | Gửi thành công (giữ hành vi cũ, không check overlap khi flag OFF) | M |
-| 19 | AT0024 | その他 + 代償休息 | その他 flag ON kèm bật 代償休息 vẫn bắt buộc giờ | Lý do có cả flag `休暇申請と重複時申請不可` ON và `代償休息` ON | 1. Mở AT0024, その他 lý do này 2. Không nhập giờ 3. Gửi | Chặn gửi, bắt buộc nhập giờ (không phụ thuộc trạng thái `代償休息`) | M |
-| 20 | AT0024 | 休暇 vs その他 flag OFF | 休暇 trùng その他 nhưng lý do đó flag OFF → gửi thành công | その他 (flag OFF) 09:00–10:00 ngày X đã tồn tại | 1. Mở AT0024, chọn 休暇 2. Nhập Start=09:30, End=10:30 ngày X 3. Gửi | Gửi thành công, không chặn | M |
-| 21 | AT0024 | 休暇 終日休/半日休 | 休暇 終日休/半日休 không trùng giờ plan với その他 → thành công | Lý do flag ON; その他 18:30–19:00 ngày X (ngoài giờ plan 09:00–18:00) | 1. Mở AT0024, chọn 休暇 → 終日休 ngày X 2. Gửi | Gửi thành công vì giờ plan không overlap その他 | M |
-| 22 | AT0024 | Thứ tự gửi | その他 gửi trước, 休暇 gửi sau trùng giờ → 休暇 (gửi sau) bị chặn | Lý do flag ON; その他 đã gửi 09:00–10:00 ngày X trước | 1. Gửi その他 09:00–10:00 ngày X trước (thành công) 2. Gửi tiếp 休暇 09:30–10:30 ngày X | 休暇 (request gửi sau) bị chặn; message tương ứng | M |
-| 23 | AT0024 | Thứ tự gửi | 休暇 gửi trước, その他 gửi sau trùng giờ → その他 (gửi sau) bị chặn | Lý do flag ON; 休暇 đã gửi 09:00–10:00 ngày X trước | 1. Gửi 休暇 09:00–10:00 ngày X trước (thành công) 2. Gửi tiếp その他 09:30–10:30 ngày X | その他 (gửi sau) bị chặn; message tương ứng | M |
-| 24 | AT0024 | Boundary giờ | Giờ liền kề (end = start, không overlap thực) → không chặn | Lý do flag ON; 休暇 09:00–10:00 ngày X đã tồn tại | 1. Mở AT0024, その他 lý do flag ON 2. Nhập Start=10:00, End=11:00 ngày X (liền kề, không chồng lấn) 3. Gửi | Gửi thành công, không bị coi là overlap | M |
-| 25 | AT0022 | Approve flag OFF | Approve khi lý do flag OFF, dù trùng giờ → thành công | その他 lý do flag OFF, trùng giờ 休暇 hiện có | 1. Mở AT0022, chọn approve request その他 này 2. Xác nhận | Approve thành công, không bị chặn | M |
-| 26 | AT0022 | Approve batch | Approve batch nhiều request, chỉ 1 request overlap | Batch gồm ≥2 request その他/休暇, chỉ 1 cặp bị trùng giờ (flag ON) | 1. Mở AT0022, chọn nhiều request để approve cùng lúc (bao gồm request overlap) 2. Xác nhận approve batch | Chỉ request overlap bị chặn/hiển thị lỗi; các request khác approve thành công bình thường | M |
-| 27 | AT0026 | CSV export | Export CSV — cột checkbox = ON | Lý do `出張` flag ON đã Save | 1. Export CSV setting その他 2. Mở file, kiểm tra cột `休暇申請と重複時申請不可` | Cột tương ứng = giá trị ON theo spec (vd `あり`) | M |
-| 28 | AT0026 | CSV import | Import CSV cột checkbox = ON/OFF hợp lệ | File CSV có cột checkbox hợp lệ | 1. Import file 2. Mở lại AT0026 kiểm tra popup 説明 | Checkbox khớp giá trị import | M |
-| 29 | Multi-hospital | Config độc lập | Bật checkbox bệnh viện A không ảnh hưởng bệnh viện B | 2 tài khoản Admin ở 2 bệnh viện khác nhau, cùng có lý do `出張` | 1. Bệnh viện A: bật checkbox lý do `出張`, Save 2. Bệnh viện B: mở AT0026 kiểm tra lý do `出張` | Bệnh viện B vẫn giữ trạng thái checkbox cũ (không bị ảnh hưởng bởi thay đổi ở A) | M |
-| 30 | AT0024 | Phạm vi user | その他 flag ON overlap với 休暇 của user khác → không bị chặn | User B có 休暇 09:00–10:00 ngày X; User A đang tạo その他 flag ON cùng giờ | 1. Đăng nhập User A, mở AT0024, その他 lý do flag ON 2. Nhập Start=09:00, End=10:00 ngày X 3. Gửi | Gửi thành công (chỉ so sánh overlap trong phạm vi request của cùng 1 user) | M |
-
-### L (18 case) — chỉ Jackfruit; Skip Dev & Stg
-
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 31 | AT0026 | CSV import invalid | Import CSV cột checkbox giá trị không hợp lệ | File CSV cột checkbox = giá trị lạ (vd `xyz`) hoặc thiếu cột | 1. Import file | Không áp sai giá trị vào setting hiện tại; error theo spec hoặc giữ nguyên setting cũ; không crash | L |
-| 32 | AT0024 | Validate giờ | その他 flag ON nhập Start > End | Lý do flag ON | 1. Mở AT0024, その他 lý do này 2. Nhập Start=11:00, End=09:00 ngày X 3. Gửi | Error validate định dạng giờ không hợp lệ; không gửi, không crash | L |
-| 33 | AP9005 | その他 submit (Mobile) | Mobile — その他 flag ON thiếu giờ → chặn | Lý do flag ON (đồng bộ setting AT0026) | 1. Mở app mobile AP9005, chọn その他 lý do này 2. Không nhập Start/End 3. Gửi | Chặn gửi; error bắt buộc nhập giờ giống AT0024 | L |
-| 34 | AP9005 | その他 submit (Mobile) | Mobile — その他 flag ON, giờ hợp lệ không trùng → thành công | Lý do flag ON; không có 休暇 trùng giờ | 1. Mở app mobile, その他 lý do này 2. Nhập giờ hợp lệ không trùng 3. Gửi | Gửi thành công | L |
-| 35 | AP9005 | その他 vs 休暇 (Mobile) | Mobile — その他 flag ON trùng 休暇 申請中 → chặn | Lý do flag ON; user có 休暇 申請中 trùng giờ | 1. Mở app mobile, その他 lý do này, nhập giờ trùng 休暇 2. Gửi | Chặn gửi; message giống AT0024 | L |
-| 36 | AP9005 | その他 vs 休暇 (Mobile) | Mobile — その他 flag ON trùng 休暇 承認済 → chặn | Lý do flag ON; user có 休暇 承認済 trùng giờ | 1. Mở app mobile, その他 lý do này, nhập giờ trùng 休暇 2. Gửi | Chặn gửi; message giống AT0024 | L |
-| 37 | AP9005 | 休暇 vs その他 (Mobile) | Mobile — 休暇 trùng その他 flag ON 申請中 → chặn | Lý do flag ON; user có その他 申請中 trùng giờ | 1. Mở app mobile, chọn 休暇, nhập giờ trùng その他 2. Gửi | Chặn gửi; message giống AT0024 | L |
-| 38 | AP9005 | 休暇 vs その他 (Mobile) | Mobile — 休暇 trùng その他 flag ON 承認済 → chặn | Lý do flag ON; その他 承認済 trùng giờ | 1. Mở app mobile, chọn 休暇, nhập giờ trùng その他 2. Gửi | Chặn gửi; message giống AT0024 | L |
-| 39 | AP9005 | 終日休/半日休 (Mobile) | Mobile — 休暇 終日休 lấy giờ plan trùng その他 flag ON → chặn | Lý do flag ON; その他 trùng giờ plan ngày X | 1. Mở app mobile, chọn 休暇 → 終日休 ngày X 2. Gửi | Chặn gửi (lấy giờ plan để so sánh), giống AT0024 | L |
-| 40 | AP9005 | Dải ngày (Mobile) | Mobile — request dải ngày, chỉ ngày trùng bị chặn | Lý do flag ON; その他 trùng giờ 1 ngày trong dải | 1. Mở app mobile, chọn 休暇 `期間で指定` nhiều ngày 2. Gửi | Chặn do ngày trùng trong dải; hành vi giống AT0024 | L |
-| 41 | AP9005 | Flag OFF (Mobile) | Mobile — その他 flag OFF trùng 休暇 → vẫn gửi thành công | Lý do flag OFF | 1. Mở app mobile, その他 lý do flag OFF, nhập giờ trùng 休暇 đã có 2. Gửi | Gửi thành công, không chặn | L |
-| 42 | AT0022 | Regression | Approve 休暇 trùng 休暇 khác (leave-leave) — hành vi cũ giữ nguyên | 2 request 休暇 trùng giờ, không liên quan その他 | 1. Mở AT0022, approve request 休暇 đang trùng giờ 休暇 khác 2. Xác nhận | Chặn approve với mã lỗi `AT0022_E016` như hành vi cũ (không đổi) | L |
-| 43 | AT0026 | Permission | User không có quyền Setting mở AT0026 | Account role thường (không phải Admin) | 1. Truy cập URL/màn AT0026 | Không truy cập được hoặc không sửa được checkbox, theo phân quyền hệ thống hiện có | L |
-| 44 | AT0024 | Input phá hoại | Nhập ký tự đặc biệt / script vào field liên quan request (nếu có free-text) | Lý do その他 có field comment | 1. Mở AT0024, nhập `<script>alert(1)</script>` vào comment 2. Gửi | Không crash hệ thống; dữ liệu được escape/xử lý an toàn, không thực thi script | L |
-| 45 | AT0026 | CSV export | Export CSV — cột checkbox = OFF | Lý do flag OFF đã Save | 1. Export CSV 2. Mở file kiểm tra cột | Cột `休暇申請と重複時申請不可` = giá trị OFF theo spec (vd `なし`) | L |
-| 46 | AT0026 | CSV import rỗng | Import file CSV rỗng / thiếu cột checkbox | File CSV thiếu cột cấu hình mới | 1. Import file | Error rõ ràng hoặc giữ nguyên setting cũ theo spec; không crash | L |
-| 47 | AT0024 | Chuỗi dài | Nhập comment rất dài (>5000 ký tự) khi gửi その他 flag ON | Lý do flag ON, đã nhập giờ hợp lệ | 1. Dán chuỗi >5000 ký tự vào comment 2. Gửi | Không crash; hệ thống cắt/reject theo giới hạn + message nếu có, không ảnh hưởng luồng overlap check | L |
-| 48 | AT0022 | Header/hiển thị | Danh sách request tại AT0022 hiển thị đúng loại (その他/休暇) khi có overlap bị chặn | Có request bị chặn approve do overlap | 1. Mở AT0022, xem danh sách request bị lỗi overlap | Hiển thị đúng loại request, đúng message lỗi tương ứng theo từng loại (E chặn その他 khác E chặn 休暇) | L |
-
-**Đếm Priority:** **H = 13 · M = 17 · L = 18** (tổng 48 TC) — xấp xỉ tỉ lệ mục tiêu 1:2:4 nhưng lệch nhẹ về phía H/M do ticket có nhiều nhánh business rule rủi ro cao (2 chiều overlap × 2 màn create/approve × mobile). Ghi note: có thể gộp bớt case L trùng lặp giữa AP9005/AT0024 nếu team muốn giảm khối lượng Jackfruit.
+```text
+office=test_hospital_A
+user.employee=EMP_A
+user.admin=ADMIN_A
+reason=出張
+reason_B=学会
+date=2026-10-01
+plan.start=09:00
+plan.end=18:00
+checkbox.label=休暇申請と重複時申請不可
+// Hệ thống đã chạy: có data/setting cũ; không giả định env trống
+```
 
 ---
 
-## 3. Coverage tóm tắt (RTM nhẹ)
+## AT0026
 
-| Viewpoint (nhóm) | REQ | No. TC |
-|-------------------|-----|--------|
-| AT0026 config checkbox (bật/tắt/mặc định/theo tháng/theo lý do) | REQ-1 | 1, 14, 15, 16, 17 |
-| AT0024 その他 bắt buộc giờ khi flag ON | REQ-2 | 2, 19 |
-| AT0024 その他 vs 休暇 (2 chiều, new+approved, thứ tự gửi, boundary, partial overlap) | REQ-2, REQ-3 | 3, 4, 5, 6, 7, 10, 18, 20, 22, 23, 24, 30 |
-| 終日休/半日休 lấy giờ plan + dải ngày | REQ-2, REQ-3 | 8, 9, 21, 39, 40 |
-| Regression leave-leave (create + approve) | — | 11, 42 |
-| AT0022 approve overlap (2 chiều, request cũ trước khi bật flag, batch, flag OFF) | REQ-3 | 12, 13, 25, 26, 48 |
-| CSV export/import (ON/OFF/invalid/rỗng) | REQ-1 | 27, 28, 31, 45, 46 |
-| Multi-hospital độc lập | REQ-1 | 29 |
-| AP9005 Mobile (đầy đủ nhánh tương ứng AT0024) | REQ-4 | 33–41 |
-| Permission / input phá hoại / chuỗi dài | Non-functional | 43, 44, 47 |
+### H
+
+#### TC-01 | [Default] Checkbox mới = OFF khi chưa setting | H | V1
+
+| Field | Value |
+|-------|-------|
+| Features | AT0026 |
+| Sub Features | Default release |
+| Preconditions | Precondition chung; `seed.never_configured=true` cho `{reason}` + tháng đang xem |
+
+```text
+[DATA]
+// Default lúc release — chưa từng Save checkbox mới
+reason=出張
+month=2026-10
+seed.never_configured=true
+expected.flag=OFF
+
+[STEPS]
+1. Open screen=AT0026  // Mở màn AT0026
+2. Select option=その他  // Chọn option その他
+3. Select month={month}  // Chọn tháng = 2026-10
+4. Select 申請項目={reason}  // Chọn lý do = 出張
+5. Click icon=説明  // Mở popup 説明
+6. Assert checkbox.休暇申請と重複時申請不可  // Xem giá trị checkbox mới
+
+[EXPECTED]
+1. checkbox.休暇申請と重複時申請不可=OFF  // Default lúc release = OFF (spec)
+```
+
+#### TC-02 | Bật checkbox và Save | H | V2
+
+| Field | Value |
+|-------|-------|
+| Features | AT0026 |
+| Sub Features | Config checkbox |
+| Preconditions | TC-01 / flag đang OFF |
+
+```text
+[DATA]
+reason=出張
+target.flag=ON
+month=2026-10
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Select option=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Click icon=説明  // Mở popup 説明
+5. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật checkbox overlap
+6. Click Save  // Lưu
+7. Open screen=AT0026  // Mở lại
+8. Select 申請項目={reason}  // Chọn lại 出張
+9. Click icon=説明  // Mở lại popup
+
+[EXPECTED]
+1. Save=success  // Lưu thành công
+2. checkbox.休暇申請と重複時申請不可=ON  // Vẫn ON sau khi mở lại
+```
+
+### M
+
+#### TC-03 | Tắt checkbox và Save | M | V3
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | Config checkbox | flag ON |
+
+```text
+[DATA]
+reason=出張
+target.flag=OFF
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Select 申請項目={reason}  // Chọn 出張
+3. Click icon=説明  // Mở popup
+4. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Tắt checkbox
+5. Click Save  // Lưu
+6. Click icon=説明  // Mở lại popup
+
+[EXPECTED]
+1. Save=success  // Lưu thành công
+2. checkbox.休暇申請と重複時申請不可=OFF  // Đã OFF
+```
+
+#### TC-04 | Setting tháng N không ảnh hưởng N+1 | M | V4
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | Config theo tháng | tháng 2026-11 chưa chỉnh |
+
+```text
+[DATA]
+reason=出張
+month_N=2026-10
+month_N1=2026-11
+target.flag=ON
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Select month={month_N}  // Chọn tháng 10
+3. Select 申請項目={reason}  // Chọn 出張
+4. Click icon=説明  // Mở popup
+5. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật
+6. Click Save  // Lưu tháng 10
+7. Select month={month_N1}  // Chuyển tháng 11
+8. Select 申請項目={reason}  // Chọn 出張
+9. Click icon=説明  // Mở popup tháng 11
+
+[EXPECTED]
+1. month_N.checkbox=ON  // Tháng 10 = ON
+2. month_N1.checkbox=OFF  // Tháng 11 không đổi theo N
+```
+
+#### TC-05 | Bật lý do A, lý do B không đổi | M | V5
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | Config theo lý do | A+B đang OFF |
+
+```text
+[DATA]
+reason_A=出張
+reason_B=学会
+target.flag=ON
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Select 申請項目={reason_A}  // Chọn 出張
+3. Click icon=説明  // Mở popup A
+4. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật cho A
+5. Click Save  // Lưu
+6. Select 申請項目={reason_B}  // Chọn 学会
+7. Click icon=説明  // Mở popup B
+
+[EXPECTED]
+1. reason_A.checkbox=ON  // 出張 = ON
+2. reason_B.checkbox=OFF  // 学会 vẫn OFF
+```
+
+#### TC-06 | [Compat] Save flag mới không đổi requireComment | M | V6
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | Compat setting cũ | `テキスト入力を必須` đang ON cho `{reason}` |
+
+```text
+[DATA]
+reason=出張
+seed.requireComment=ON
+target.flag=ON
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Select 申請項目={reason}  // Chọn 出張
+3. Click icon=説明  // Mở popup
+4. Assert checkbox.テキスト入力を必須にする=ON  // Xác nhận setting cũ đang ON
+5. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật flag mới
+6. Click Save  // Lưu
+7. Click icon=説明  // Mở lại popup
+
+[EXPECTED]
+1. checkbox.休暇申請と重複時申請不可=ON  // Flag mới đã lưu
+2. checkbox.テキスト入力を必須にする=ON  // Setting cũ không bị tắt
+```
+
+### L
+
+#### TC-07 | CSV export cột = あり | L | V7
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | CSV export | flag ON đã Save |
+
+```text
+[DATA]
+reason=出張
+seed.flag=ON
+csv.column=休暇申請と重複時申請不可
+csv.value=あり
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Export CSV option=その他  // Export CSV その他
+3. Open file  // Mở file
+4. Assert csv.column={csv.column}  // Kiểm tra cột flag
+
+[EXPECTED]
+1. csv.column.value={csv.value}  // = あり
+```
+
+#### TC-08 | CSV import あり | L | V8
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | CSV import | file hợp lệ |
+
+```text
+[DATA]
+file=other_flag_on.csv
+import.col.休暇申請と重複時申請不可=あり
+reason=出張
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Import file={file}  // Import CSV
+3. Select 申請項目={reason}  // Chọn 出張
+4. Click icon=説明  // Mở popup
+
+[EXPECTED]
+1. Import=success  // Import OK
+2. checkbox.休暇申請と重複時申請不可=ON  // Khớp import
+```
+
+#### TC-09 | CSV import invalid | L | V9
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | CSV import invalid | file invalid |
+
+```text
+[DATA]
+file=other_flag_invalid.csv
+import.col.休暇申請と重複時申請不可=xyz
+
+[STEPS]
+1. Open screen=AT0026  // Mở AT0026
+2. Import file={file}  // Import file invalid
+
+[EXPECTED]
+1. Import=error_or_keep_old  // Không áp giá trị sai
+2. App=no_crash  // Không crash
+```
+
+#### TC-10 | Multi-hospital độc lập | L | V10
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0026 | Multi-hospital | 2 office |
+
+```text
+[DATA]
+reason=出張
+office_A=test_hospital_A
+office_B=test_hospital_B
+target.flag=ON
+
+[STEPS]
+1. Login office={office_A}  // Đăng nhập BV A
+2. Open screen=AT0026  // Mở AT0026
+3. Select 申請項目={reason}  // Chọn 出張
+4. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật
+5. Click Save  // Lưu A
+6. Login office={office_B}  // Đăng nhập BV B
+7. Open screen=AT0026  // Mở AT0026 B
+8. Select 申請項目={reason}  // Chọn 出張
+9. Click icon=説明  // Mở popup B
+
+[EXPECTED]
+1. office_A.checkbox=ON  // A = ON
+2. office_B.checkbox=OFF  // B không bị ảnh hưởng
+```
+
+---
+
+## AT0024
+
+> Thứ tự: **申請種別=その他** (H→M→L) rồi **申請種別=休暇** (H→M→L) — mỗi loại = 1 màn trong code; không xen kẽ.
+
+### 申請種別=その他
+
+### H
+
+#### TC-11 | その他 flag ON thiếu giờ → blocked | H | V11
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON (TC-02) |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=
+end=
+seed.flag=ON
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Clear Start  // Để trống Start
+6. Clear End  // Để trống End
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì thiếu giờ
+2. Code=AT0024_E063  // Đúng mã bắt buộc giờ
+```
+
+#### TC-12 | その他 flag ON không trùng → success | H | V12
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON; không có 休暇 overlap |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:00
+end=10:00
+seed.flag=ON
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:00
+6. Input End={end}  // End=10:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Gửi thành công
+2. request.status=申請中  // Đang chờ duyệt
+```
+
+#### TC-13 | その他 flag ON trùng 休暇 申請中 → blocked | H | V13
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON; existing leave theo DATA |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+existing.leave.user=EMP_A
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì trùng 休暇
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+### M
+
+#### TC-14 | その他 flag ON trùng 休暇 承認済 → blocked | M | V14
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON; leave 承認済 |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=承認済
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-15 | その他 flag OFF trùng 休暇 → success | M | V15
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag OFF; có leave overlap |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:00
+seed.flag=OFF
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Không check overlap khi OFF
+```
+
+#### TC-16 | Flag ON + 代償休息 ON vẫn bắt buộc giờ | M | V16
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON; compensatory ON |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=
+end=
+seed.flag=ON
+seed.compensatory_rest=ON
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn lý do
+4. Input Date={date}  // Nhập ngày
+5. Clear Start  // Trống Start
+6. Clear End  // Trống End
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Vẫn bắt buộc giờ
+2. Code=AT0024_E063  // E063
+```
+
+#### TC-17 | Boundary end=start → success | M | V17
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag ON; leave 09:00–10:00 |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=10:00
+end=11:00
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=10:00
+6. Input End={end}  // End=11:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Liền kề không tính overlap
+```
+
+#### TC-18 | [Legacy] Default OFF — その他 trùng 休暇 data cũ → success | M | V18
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | flag never ON; leave tồn tại từ trước |
+
+```text
+[DATA]
+// Data cũ + flag chưa bật (default OFF) — giữ hành vi cũ
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=OFF
+seed.never_configured=true
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+existing.leave.created_before_release=true
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Không chặn cross-type khi default OFF
+```
+
+
+### L
+
+#### TC-19 | Partial overlap → blocked | L | V19
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=10:30
+end=12:00
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=10:30
+6. Input End={end}  // End=12:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Partial overlap vẫn chặn
+2. Code=AT0024_E021  // Mã overlap
+```
+
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | L |
+
+#### TC-20 | Overlap 休暇 user khác → success | L | V20
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:00
+end=10:00
+seed.flag=ON
+existing.leave.user=EMP_B
+existing.leave.start=09:00
+existing.leave.end=10:00
+actor.user=EMP_A
+
+[STEPS]
+1. Login user={actor.user}  // Login EMP_A
+2. Open screen=AT0024  // Mở AT0024
+3. Select 申請種別=その他  // Chọn その他
+4. Select 申請項目={reason}  // Chọn 出張
+5. Input Date={date}  // Nhập ngày
+6. Input Start={start}  // Start=09:00
+7. Input End={end}  // End=10:00
+8. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Chỉ so cùng user
+```
+
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | L |
+
+#### TC-21 | Start > End | L | V21
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=11:00
+end=09:00
+seed.flag=ON
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=11:00
+6. Input End={end}  // End=09:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Giờ không hợp lệ
+2. App=no_crash  // Không crash
+```
+
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=その他 | L |
+
+---
+
+### 申請種別=休暇
+
+### H
+
+#### TC-22 | 休暇 trùng その他 flag ON 申請中 → blocked | H | V22
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | flag ON; existing その他 theo DATA |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.other.reason=出張
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì trùng その他
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+
+### M
+
+#### TC-23 | 終日休 plan trùng その他 → blocked | M | V23
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | flag ON; plan + その他 theo DATA |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select leave.type={leave.type}  // Chọn 終日休
+4. Input Date={date}  // Nhập ngày
+5. Click Submit  // Gửi (không nhập giờ)
+
+[EXPECTED]
+1. Submit=blocked  // Plan overlap その他
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+### L
+
+#### TC-24 | 休暇 trùng その他 承認済 → blocked | L | V24
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=承認済
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | L |
+
+#### TC-25 | 休暇 vs その他 flag OFF → success | L | V25
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Flag OFF không chặn
+```
+
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | L |
+
+#### TC-26 | 終日休 plan không trùng → success | L | V26
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=18:30
+existing.other.end=19:00
+existing.other.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select leave.type={leave.type}  // 終日休
+4. Input Date={date}  // Nhập ngày
+5. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Plan không overlap
+```
+
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | L |
+
+#### TC-27 | 期間で指定 — ngày giữa dải trùng | L | V27
+```text
+[DATA]
+date_from=2026-10-01
+date_to=2026-10-03
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.date=2026-10-02
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select mode=期間で指定  // Chọn khoảng ngày
+4. Input DateFrom={date_from}  // Từ 01
+5. Input DateTo={date_to}  // Đến 03
+6. Input Start={start}  // Start=09:30
+7. Input End={end}  // End=10:30
+8. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Có ngày trong dải trùng
+2. Code=AT0024_E021  // Mã overlap
+```
+
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | L |
+
+#### TC-28 | Regression leave-leave | L | V28
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+
+[STEPS]
+1. Open screen=AT0024  // Mở AT0024
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Leave-leave cũ
+2. Code=AT0024_E003  // E003 không đổi
+```
+
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AT0024 | 申請種別=休暇 | L |
+
+## AT0022
+
+> Approve web. Thứ tự: **申請種別=その他** rồi **申請種別=休暇**; trong mỗi loại H→M→L.
+> Case success + blocked overlap tương tự matrix create AT0024 (áp tại thời điểm approve).
+
+### 申請種別=その他
+
+### H
+
+#### TC-29 | Approve その他 flag ON trùng 休暇 申請中 → blocked | H | V29
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; cả 2 request 申請中 trùng giờ |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022 approve
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn approve vì trùng 休暇
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-30 | Approve その他 flag ON không trùng → success | H | V30
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; không overlap 休暇 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Duyệt thành công
+2. request.status=承認済  // Đã duyệt
+```
+
+### M
+
+#### TC-31 | Approve その他 flag ON trùng 休暇 承認済 → blocked | M | V31
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; leave 承認済 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:30
+existing.other.end=10:30
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=承認済
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-32 | Approve その他 flag OFF dù trùng → success | M | V32
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag OFF; có leave overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Flag OFF không chặn
+```
+
+#### TC-33 | Approve その他 boundary end=start → success | M | V33
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; leave 09:00–10:00; その他 10:00–11:00 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=10:00
+existing.other.end=11:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Liền kề không tính overlap
+```
+
+#### TC-34 | [Legacy] Approve その他 tạo trước khi bật flag → blocked | M | V34
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | request cũ; flag nay ON; trùng leave |
+
+```text
+[DATA]
+// Request tạo trước khi bật flag — approve vẫn chặn
+date=2026-10-01
+existing.other.created_when_flag=OFF
+existing.other.created_before_release=true
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+seed.flag_now=ON
+target.request=その他
+
+[STEPS]
+1. Assert AT0026 checkbox.休暇申請と重複時申請不可=ON  // Flag hiện ON
+2. Login user=ADMIN_A  // Login Admin
+3. Open screen=AT0022  // Mở AT0022
+4. Select request={target.request} date={date}  // Chọn その他 cũ
+5. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Vẫn chặn (áp dụng request tạo trước khi bật)
+2. Code=AT0022_E046  // E046
+```
+
+### L
+
+#### TC-35 | Approve その他 partial overlap → blocked | L | V35
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; partial overlap leave |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=10:30
+existing.other.end=12:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Partial overlap vẫn chặn
+2. Code=AT0022_E046  // E046
+```
+
+#### TC-36 | Approve その他 — 休暇 user khác → success | L | V36
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; leave của EMP_B; approve EMP_A |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.user=EMP_A
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.user=EMP_B
+existing.leave.start=09:00
+existing.leave.end=10:00
+target.request=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} user=EMP_A date={date}  // Chọn その他 EMP_A
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Chỉ so cùng user
+```
+
+#### TC-37 | Approve batch — chỉ overlap blocked | L | V37
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=その他 | flag ON; 1 その他 overlap + 1 OK |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+batch.request_overlap=REQ_OVL_OTHER
+batch.request_ok=REQ_OK_OTHER
+batch.type=その他
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={batch.request_overlap}  // Chọn overlap
+4. Select request={batch.request_ok}  // Chọn OK
+5. Click Approve batch  // Approve batch
+
+[EXPECTED]
+1. REQ_OVL_OTHER.Approve=blocked  // Overlap bị chặn
+2. REQ_OK_OTHER.Approve=success  // Còn lại OK
+```
+
+### 申請種別=休暇
+
+### H
+
+#### TC-38 | Approve 休暇 trùng その他 flag ON 申請中 → blocked | H | V38
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag ON; cả 2 申請中 trùng giờ |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-39 | Approve 休暇 không trùng → success | H | V39
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag ON; không overlap その他 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Duyệt thành công
+2. request.status=承認済  // Đã duyệt
+```
+
+### M
+
+#### TC-40 | Approve 終日休 plan trùng その他 → blocked | M | V40
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag ON; 終日休 plan overlap その他 |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.type=終日休
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} leave.type={leave.type} date={date}  // Chọn 終日休
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Plan overlap その他
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-41 | Approve 休暇 flag OFF dù trùng → success | M | V41
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag OFF; có その他 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Flag OFF không chặn
+```
+
+### L
+
+#### TC-42 | Approve 休暇 trùng その他 承認済 → blocked | L | V42
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag ON; その他 承認済 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=承認済
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-43 | Approve 終日休 plan không trùng → success | L | V43
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | flag ON; plan không overlap |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=18:30
+existing.other.end=19:00
+existing.other.status=申請中
+existing.leave.type=終日休
+existing.leave.status=申請中
+target.request=休暇
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request} leave.type={leave.type} date={date}  // Chọn 終日休
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Plan không overlap
+```
+
+#### TC-44 | [Legacy] Approve 休暇 tạo trước khi bật flag → blocked | L | V44
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | 休暇 cũ; flag nay ON; trùng その他 |
+
+```text
+[DATA]
+date=2026-10-01
+existing.leave.created_when_flag=OFF
+existing.leave.created_before_release=true
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+seed.flag_now=ON
+target.request=休暇
+
+[STEPS]
+1. Assert AT0026 checkbox.休暇申請と重複時申請不可=ON  // Flag hiện ON
+2. Login user=ADMIN_A  // Login Admin
+3. Open screen=AT0022  // Mở AT0022
+4. Select request={target.request} date={date}  // Chọn 休暇 cũ
+5. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Vẫn chặn
+2. Code=AT0022_E046  // E046
+```
+
+#### TC-45 | Regression leave-leave approve | L | V45
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AT0022 | 申請種別=休暇 | 2 休暇 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+existing.leave1.start=09:00
+existing.leave1.end=10:00
+existing.leave2.start=09:30
+existing.leave2.end=10:30
+target.request=leave2
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen=AT0022  // Mở AT0022
+3. Select request={target.request}  // Chọn 休暇 trùng
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Leave-leave cũ
+2. Code=AT0022_E016  // E016 không đổi
+```
+
+
+## AP9005
+
+> Parity create **AT0024**. Actor luôn = bản thân (`EMP_A`). **N/A:** request hộ người khác (chỉ web AT0024).
+> Thứ tự: **申請種別=その他** (H→M→L) rồi **申請種別=休暇** (H→M→L) — không xen kẽ.
+
+### 申請種別=その他
+
+### H
+
+#### TC-46 | その他 flag ON thiếu giờ → blocked | H | V46
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; self only |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=
+end=
+seed.flag=ON
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005 (mobile)
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Clear Start  // Để trống Start
+6. Clear End  // Để trống End
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì thiếu giờ (parity AT0024)
+2. Code=AT0024_E063  // Đúng mã bắt buộc giờ
+```
+
+#### TC-47 | その他 flag ON không trùng → success | H | V47
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; không có 休暇 overlap |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:00
+end=10:00
+seed.flag=ON
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:00
+6. Input End={end}  // End=10:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Gửi thành công
+2. request.status=申請中  // Đang chờ duyệt
+```
+
+#### TC-48 | その他 flag ON trùng 休暇 申請中 → blocked | H | V48
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; existing leave theo DATA |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+existing.leave.user=EMP_A
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì trùng 休暇
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+### M
+
+#### TC-49 | その他 flag ON trùng 休暇 承認済 → blocked | M | V49
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; leave 承認済 |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=承認済
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-50 | その他 flag OFF trùng 休暇 → success | M | V50
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag OFF; có leave overlap |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:00
+seed.flag=OFF
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Không check overlap khi OFF
+```
+
+#### TC-51 | Flag ON + 代償休息 ON vẫn bắt buộc giờ | M | V51
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; compensatory ON |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=
+end=
+seed.flag=ON
+seed.compensatory_rest=ON
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn lý do
+4. Input Date={date}  // Nhập ngày
+5. Clear Start  // Trống Start
+6. Clear End  // Trống End
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Vẫn bắt buộc giờ
+2. Code=AT0024_E063  // E063
+```
+
+#### TC-52 | Boundary end=start → success | M | V52
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag ON; leave 09:00–10:00 |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=10:00
+end=11:00
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=10:00
+6. Input End={end}  // End=11:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Liền kề không tính overlap
+```
+
+#### TC-53 | [Legacy/Default] Default OFF — その他 trùng 休暇 data cũ → success | M | V53
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | flag never ON; leave tồn tại từ trước |
+
+```text
+[DATA]
+// Data cũ + flag chưa bật (default OFF) — giữ hành vi cũ trên mobile
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=OFF
+seed.never_configured=true
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+existing.leave.created_before_release=true
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=09:30
+6. Input End={end}  // End=10:30
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Không chặn cross-type khi default OFF
+```
+
+
+### L
+
+#### TC-54 | Partial overlap → blocked | L | V54
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | Precondition chung; self |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=10:30
+end=12:00
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=10:30
+6. Input End={end}  // End=12:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Partial overlap vẫn chặn
+2. Code=AT0024_E021  // Mã overlap
+```
+
+#### TC-55 | Overlap 休暇 user khác → success | L | V55
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | EMP_B có leave; actor=EMP_A self |
+
+```text
+[DATA]
+// Mobile chỉ self — vẫn không bị chặn bởi 休暇 của user khác
+reason=出張
+date=2026-10-01
+start=09:00
+end=10:00
+seed.flag=ON
+existing.leave.user=EMP_B
+existing.leave.start=09:00
+existing.leave.end=10:00
+actor.user=EMP_A
+screen=AP9005
+
+[STEPS]
+1. Login user={actor.user}  // Login EMP_A (self)
+2. Open screen={screen}  // Mở AP9005
+3. Select 申請種別=その他  // Chọn その他
+4. Select 申請項目={reason}  // Chọn 出張
+5. Input Date={date}  // Nhập ngày
+6. Input Start={start}  // Start=09:00
+7. Input End={end}  // End=10:00
+8. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Chỉ so cùng user (parity AT0024)
+```
+
+#### TC-56 | Start > End | L | V56
+| Features | Sub Features | 申請種別=その他 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=その他 | Precondition chung; self |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=11:00
+end=09:00
+seed.flag=ON
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=その他  // Chọn その他
+3. Select 申請項目={reason}  // Chọn 出張
+4. Input Date={date}  // Nhập ngày
+5. Input Start={start}  // Start=11:00
+6. Input End={end}  // End=09:00
+7. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Giờ không hợp lệ
+2. App=no_crash  // Không crash
+```
+
+---
+
+### 申請種別=休暇
+
+### H
+
+#### TC-57 | 休暇 trùng その他 flag ON 申請中 → blocked | H | V57
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | flag ON; existing その他 theo DATA |
+
+```text
+[DATA]
+reason=出張
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.other.reason=出張
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn vì trùng その他
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+
+### M
+
+#### TC-58 | 終日休 plan trùng その他 → blocked | M | V58
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | flag ON; plan + その他 theo DATA |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select leave.type={leave.type}  // Chọn 終日休
+4. Input Date={date}  // Nhập ngày
+5. Click Submit  // Gửi (không nhập giờ)
+
+[EXPECTED]
+1. Submit=blocked  // Plan overlap その他
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+### L
+
+#### TC-59 | 休暇 trùng その他 承認済 → blocked | L | V59
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | Precondition chung; self |
+
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=承認済
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Chặn
+2. Code=AT0024_E021  // Mã overlap
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-60 | 休暇 vs その他 flag OFF → success | L | V60
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | Precondition chung; self |
+
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Flag OFF không chặn
+```
+
+#### TC-61 | 終日休 plan không trùng → success | L | V61
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | Precondition chung; self |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=18:30
+existing.other.end=19:00
+existing.other.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select leave.type={leave.type}  // 終日休
+4. Input Date={date}  // Nhập ngày
+5. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=success  // Plan không overlap
+```
+
+#### TC-62 | 期間で指定 — ngày giữa dải trùng | L | V62
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | Precondition chung; self |
+
+```text
+[DATA]
+date_from=2026-10-01
+date_to=2026-10-03
+start=09:30
+end=10:30
+seed.flag=ON
+existing.other.date=2026-10-02
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Select mode=期間で指定  // Chọn khoảng ngày
+4. Input DateFrom={date_from}  // Từ 01
+5. Input DateTo={date_to}  // Đến 03
+6. Input Start={start}  // Start=09:30
+7. Input End={end}  // End=10:30
+8. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Có ngày trong dải trùng
+2. Code=AT0024_E021  // Mã overlap
+```
+
+#### TC-63 | Regression leave-leave | L | V63
+| Features | Sub Features | 申請種別=休暇 |
+|----------|--------------|---------------|
+| AP9005 | 申請種別=休暇 | Precondition chung; self |
+
+```text
+[DATA]
+date=2026-10-01
+start=09:30
+end=10:30
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+screen=AP9005
+actor=self
+
+[STEPS]
+1. Open screen={screen}  // Mở AP9005
+2. Select 申請種別=休暇  // Chọn 休暇
+3. Input Date={date}  // Nhập ngày
+4. Input Start={start}  // Start=09:30
+5. Input End={end}  // End=10:30
+6. Click Submit  // Gửi
+
+[EXPECTED]
+1. Submit=blocked  // Leave-leave cũ
+2. Code=AT0024_E003  // E003 không đổi
+```
+
+
+## AP9007
+
+> Mobile approve — **parity AT0022** (BE dùng chung; FE mobile không sửa nhưng **vẫn test đủ**).
+> Thứ tự: **申請種別=その他** rồi **申請種別=休暇**. **N/A:** Approve batch (UI web).
+
+### 申請種別=その他
+
+### H
+
+#### TC-64 | Approve その他 flag ON trùng 休暇 申請中 → blocked | H | V64
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; cả 2 request 申請中 trùng giờ |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007 approve
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn approve vì trùng 休暇
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-65 | Approve その他 flag ON không trùng → success | H | V65
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; không overlap 休暇 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Duyệt thành công
+2. request.status=承認済  // Đã duyệt
+```
+
+### M
+
+#### TC-66 | Approve その他 flag ON trùng 休暇 承認済 → blocked | M | V66
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; leave 承認済 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:30
+existing.other.end=10:30
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=承認済
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されている休暇申請と重複するため、その他を申請できません。`  // Message chặn その他
+```
+
+#### TC-67 | Approve その他 flag OFF dù trùng → success | M | V67
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag OFF; có leave overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Flag OFF không chặn
+```
+
+#### TC-68 | Approve その他 boundary end=start → success | M | V68
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; leave 09:00–10:00; その他 10:00–11:00 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=10:00
+existing.other.end=11:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Liền kề không tính overlap
+```
+
+#### TC-69 | [Legacy] Approve その他 tạo trước khi bật flag → blocked | M | V69
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | request cũ; flag nay ON; trùng leave |
+
+```text
+[DATA]
+// Request tạo trước khi bật flag — approve vẫn chặn
+date=2026-10-01
+existing.other.created_when_flag=OFF
+existing.other.created_before_release=true
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+seed.flag_now=ON
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Assert AT0026 checkbox.休暇申請と重複時申請不可=ON  // Flag hiện ON
+2. Login user=ADMIN_A  // Login Admin
+3. Open screen={screen}  // Mở AP9007
+4. Select request={target.request} date={date}  // Chọn その他 cũ
+5. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Vẫn chặn (áp dụng request tạo trước khi bật)
+2. Code=AT0022_E046  // E046
+```
+
+### L
+
+#### TC-70 | Approve その他 partial overlap → blocked | L | V70
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; partial overlap leave |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=10:30
+existing.other.end=12:00
+existing.other.status=申請中
+existing.leave.start=09:00
+existing.leave.end=11:00
+existing.leave.status=申請中
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn その他
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Partial overlap vẫn chặn
+2. Code=AT0022_E046  // E046
+```
+
+#### TC-71 | Approve その他 — 休暇 user khác → success | L | V71
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=その他 | flag ON; leave của EMP_B; approve EMP_A |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.user=EMP_A
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.user=EMP_B
+existing.leave.start=09:00
+existing.leave.end=10:00
+target.request=その他
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} user=EMP_A date={date}  // Chọn その他 EMP_A
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Chỉ so cùng user
+```
+
+### 申請種別=休暇
+
+### H
+
+#### TC-72 | Approve 休暇 trùng その他 flag ON 申請中 → blocked | H | V72
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag ON; cả 2 申請中 trùng giờ |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-73 | Approve 休暇 không trùng → success | H | V73
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag ON; không overlap その他 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.leave.start=09:00
+existing.leave.end=10:00
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Duyệt thành công
+2. request.status=承認済  // Đã duyệt
+```
+
+### M
+
+#### TC-74 | Approve 終日休 plan trùng その他 → blocked | M | V74
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag ON; 終日休 plan overlap その他 |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.type=終日休
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} leave.type={leave.type} date={date}  // Chọn 終日休
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Plan overlap その他
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-75 | Approve 休暇 flag OFF dù trùng → success | M | V75
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag OFF; có その他 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=OFF
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Flag OFF không chặn
+```
+
+### L
+
+#### TC-76 | Approve 休暇 trùng その他 承認済 → blocked | L | V76
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag ON; その他 承認済 |
+
+```text
+[DATA]
+date=2026-10-01
+seed.flag=ON
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=承認済
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} date={date}  // Chọn 休暇
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Chặn
+2. Code=AT0022_E046  // E046
+3. Message=`指定した時間は既に登録されているその他申請と重複するため、休暇を申請できません。`  // Message chặn 休暇
+```
+
+#### TC-77 | Approve 終日休 plan không trùng → success | L | V77
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | flag ON; plan không overlap |
+
+```text
+[DATA]
+date=2026-10-01
+leave.type=終日休
+plan.start=09:00
+plan.end=18:00
+seed.flag=ON
+existing.other.start=18:30
+existing.other.end=19:00
+existing.other.status=申請中
+existing.leave.type=終日休
+existing.leave.status=申請中
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request} leave.type={leave.type} date={date}  // Chọn 終日休
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=success  // Plan không overlap
+```
+
+#### TC-78 | [Legacy] Approve 休暇 tạo trước khi bật flag → blocked | L | V78
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | 休暇 cũ; flag nay ON; trùng その他 |
+
+```text
+[DATA]
+date=2026-10-01
+existing.leave.created_when_flag=OFF
+existing.leave.created_before_release=true
+existing.leave.start=09:30
+existing.leave.end=10:30
+existing.leave.status=申請中
+existing.other.start=09:00
+existing.other.end=10:00
+existing.other.status=申請中
+seed.flag_now=ON
+target.request=休暇
+screen=AP9007
+
+[STEPS]
+1. Assert AT0026 checkbox.休暇申請と重複時申請不可=ON  // Flag hiện ON
+2. Login user=ADMIN_A  // Login Admin
+3. Open screen={screen}  // Mở AP9007
+4. Select request={target.request} date={date}  // Chọn 休暇 cũ
+5. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Vẫn chặn
+2. Code=AT0022_E046  // E046
+```
+
+#### TC-79 | Regression leave-leave approve | L | V79
+
+| Features | Sub Features | Preconditions |
+|----------|--------------|---------------|
+| AP9007 | 申請種別=休暇 | 2 休暇 overlap |
+
+```text
+[DATA]
+date=2026-10-01
+existing.leave1.start=09:00
+existing.leave1.end=10:00
+existing.leave2.start=09:30
+existing.leave2.end=10:30
+target.request=leave2
+screen=AP9007
+
+[STEPS]
+1. Login user=ADMIN_A  // Login Admin
+2. Open screen={screen}  // Mở AP9007
+3. Select request={target.request}  // Chọn 休暇 trùng
+4. Click Approve  // Approve
+
+[EXPECTED]
+1. Approve=blocked  // Leave-leave cũ
+2. Code=AT0022_E016  // E016 không đổi
+```
+
+
+## 3. Đếm Priority & thứ tự
+
+| Màn | TC | H | M | L | Ghi chú |
+|-----|-----|---|---|---|--------|
+| AT0026 | 01–10 | 2 | 4 | 4 | Setting |
+| AT0024 | 11–28 | 4 | 6 | 8 | Create: その他→休暇 |
+| AT0022 | 29–45 | 4 | 6 | 7 | Approve web: その他→休暇 (+ batch) |
+| AP9005 | 46–63 | 4 | 6 | 8 | Create mobile parity AT0024 |
+| AP9007 | 64–79 | 4 | 6 | 6 | Approve mobile parity AT0022 (no batch) |
+| **Tổng** | **79** | **18** | **28** | **33** |
+
+**Thứ tự:** MH → **申請種別** (その他 → 休暇) → H→M→L.
+
+**Default / Legacy / Compat:** TC-01, TC-06, TC-18, TC-34, TC-44, TC-53, TC-69, TC-78.
+
+**AP9007:** không có trong REQ (FE mobile không sửa) nhưng BE chung AT0022 → **bắt buộc test parity**.
 
 ---
 
@@ -168,14 +2628,10 @@ TC ước tính: ~48 case (map 1:1 ~ 1:1.5 từ Viewpoint, có tách thêm posit
 
 ```
 Self-check: Pass with notes
-Fail / notes:
-- H:M:L = 13:17:18 — lệch nhẹ so với tỉ lệ mục tiêu 1:2:4 (nghiêng H/M) vì ticket có nhiều nhánh
-  business rule rủi ro cao (2 chiều × 2 màn × mobile); chấp nhận do risk cao, có thể hạ priority
-  một số case AP9005 lặp logic xuống L nếu team muốn giảm khối lượng Dev/Stg.
-- Message lỗi dùng đúng text spec cho create (AT0024). Message lỗi approve (AT0022) hiện chỉ có
-  code AT0022_E045/E046 tùy version code — cần confirm với Dev text JP cuối cùng trước khi chốt
-  Expected Result chính thức (xem req-verification.md: MSG_AT0022_E046 placeholder).
-- Test T1/T2 (remark round-trip, CSV) trong test-matrix.md đang note "pending/gap" ở backend —
-  TC 27/28/31/45/46 ở đây là test theo UI/luồng thực tế, độc lập với unit test backend.
-Next: review với Dev/BA phần message AT0022 trước khi xuất Sheet chính thức.
+- [x] MH → 申請種別 → H/M/L (create + approve)
+- [x] AT0022 success + blocked overlap parity AT0024
+- [x] AP9007 parity AT0022 (BE-only / không ghi REQ)
+- [x] Default / Legacy / Compat
+- [x] auto // diễn giải
+Next: cập nhật Google Sheet
 ```

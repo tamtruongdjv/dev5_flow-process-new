@@ -24,4 +24,7 @@ Dùng khi mode `sheet` và user yêu cầu xuất **CSV** (không phải ghi tr�
 
 ## Lưu ý
 
-Không dùng TSV khi cell có newline — dễ lệch cột.
+- Ô **F (Test Steps)** phải có `[DATA]` + `[STEPS]` theo [tc-automation-format.md](tc-automation-format.md); mỗi step dạng `auto  // diễn giải`.
+- Ô **I (Expected)** dùng `[EXPECTED]`; mỗi assert dạng `auto  // diễn giải`.
+- Flat CSV: nối bằng ` / ` nhưng **giữ** `key=value` và `//` (không chuyển thành văn xuôi thuần).
+- Không dùng TSV khi cell có newline — dễ lệch cột.

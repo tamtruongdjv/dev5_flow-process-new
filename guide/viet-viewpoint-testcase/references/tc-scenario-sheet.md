@@ -41,8 +41,12 @@ Dùng khi mode `sheet` và nhập TC trực tiếp lên Google Sheet (vd: tab `T
 
 ## Style Steps / Expected trong sheet
 
-- Mỗi step / expected: **1 dòng** trong ô (Alt+Enter), đánh số `1.` `2.` `3.`
-- Không nối bằng ` / ` như flat CSV.
+- Ô **F (Steps):** `[DATA]` (`key=value`) rồi `[STEPS]`. Mỗi step = **1 dòng:** `N. Verb Target=Value  // diễn giải`.
+- Ô **J (Expected):** `[EXPECTED]`. Mỗi assert = **1 dòng:** `N. Submit=blocked  // …` / `Message=\`...\`  // …`.
+- Parser/auto cắt bỏ từ `//` đến hết dòng; tester đọc phần sau `//` khi review.
+- **Thứ tự dòng TC:** MH (`Features`) → `申請種別` nếu có (không xen その他/休暇) → H→M→L — [tc-order-and-legacy.md](tc-order-and-legacy.md).
+- Không nối bằng ` / ` như flat CSV (trừ khi user xin flat CSV).
+- Chi tiết: [tc-automation-format.md](tc-automation-format.md).
 
 ## Gộp ô (merge) — bắt buộc mỗi dòng TC
 

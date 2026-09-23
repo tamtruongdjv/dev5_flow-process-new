@@ -6,7 +6,11 @@ Dữ liệu **giả** — không phải ticket/PII/khách hàng thật. Module m
 **Phạm vi in-scope:** màn Setting · checkbox "Bắt buộc nhập comment" · export/import CSV cột cấu hình.  
 **Out of scope:** màn request OT (không viết TC).
 
-> **Tỉ lệ Priority:** H:M:L ≈ **1:2:4** → mẫu này **H=2 · M=4 · L=8** (tổng **14** TC). Scale lớn hơn cùng tỉ lệ (vd 4:7:14) cũng đúng khi màn lớn hơn.
+> **Tỉ lệ Priority:** H:M:L ≈ **1:2:4** → mẫu này **H=2 · M=4 · L=8** (tổng **14** TC).
+>
+> **Thứ tự TC:** theo **màn** rồi mới H→M→L trong màn — [tc-order-and-legacy.md](tc-order-and-legacy.md). Mẫu 1 màn nên không thấy “nhảy màn”.
+>
+> **Format TC:** `[DATA]` + `[STEPS]` + `[EXPECTED]` — mỗi step/assert = **`auto  // diễn giải`** cùng dòng. Chi tiết: [tc-automation-format.md](tc-automation-format.md).
 
 ---
 
@@ -14,22 +18,25 @@ Dữ liệu **giả** — không phải ticket/PII/khách hàng thật. Module m
 
 | Input | Output | Priority |
 |-------|--------|----------|
+| [Default] Checkbox "Bắt buộc nhập comment" trên lý do/tháng chưa từng Save | Checkbox = **OFF** (default lúc release) | H |
 | Bật checkbox "Bắt buộc nhập comment" rồi Save | Checkbox ON; lần lưu sau bắt buộc có comment; toast/save thành công theo spec | H |
 | Lưu bản ghi khi checkbox ON — có comment hợp lệ | Lưu thành công; comment được lưu | H |
 | Tắt checkbox rồi Save | Checkbox OFF; lần lưu sau cho phép bỏ trống comment | M |
 | Lưu bản ghi khi checkbox ON — thiếu comment | Error message bắt buộc comment (đúng text spec); không lưu | M |
 | Export CSV cấu hình (cột B = flag comment) | File CSV tải về; cột B = `あり` khi ON / `なし` khi OFF | M |
 | Import CSV cột B = `あり` / `なし` | Checkbox khớp giá trị import | M |
+| [Legacy] Bản ghi/setting tạo trước khi có checkbox — hành vi sau release | Không crash; không bắt buộc comment nếu flag chưa từng bật (default OFF) | L |
 | Import CSV cột B giá trị không hợp lệ | Không áp dụng flag sai; error message theo spec | L |
 | Header export / permission / UI phụ / biên | Hành vi phụ không chặn luồng chính | L |
 
 ```
 Mode: viewpoint
 Sẵn sàng viết TC: Có
-Viewpoint coverage: 8 dòng / Setting comment-required
-TC ước tính: 14 case (H:M:L = 2:4:8 = 1:2:4)
+Viewpoint coverage: 10 dòng / Setting comment-required (có Default + Legacy)
+TC ước tính: ~14–16 case (H:M:L ≈ 1:2:4); sắp theo màn AT00XX
 ```
 
+> **Lưu ý:** Dòng **[Default]** đứng trước case “Bật checkbox” — không bỏ qua default lúc release trên hệ thống đã chạy.
 ---
 
 ## 2. Test Case mẫu (map từ Viewpoint)
@@ -40,41 +47,121 @@ TC ước tính: 14 case (H:M:L = 2:4:8 = 1:2:4)
 |-------|-------|
 | Module (C1) | Attendance |
 | Screen (C2) | AT00XX, AT00YY |
-| Creator (C3) | `{{creator_display}}` *(People chip trên Sheet)* |
+| Creator (C3) | `{{creator_display}}` |
 | Screen (C4) | AP00ZZ |
 
-**Precondition chung:** Đăng nhập user có quyền Setting · mở màn Setting module `AT00XX` · checkbox đang OFF trừ khi TC ghi khác.
+**Precondition chung:**
 
-### H (2 case) — chạy Jackfruit + Dev + Stg
+```text
+User=role_setting
+screen=AT00XX (Setting)
+checkbox.comment_required=OFF (trừ khi TC/[DATA] ghi khác)
+// User có quyền Setting; checkbox mặc định OFF trừ khi TC ghi khác
+```
 
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 1 | Setting | Comment required | Bật checkbox và Save | Precondition chung | 1. Bật checkbox "Bắt buộc nhập comment" 2. Nhấn Save | 1. Checkbox giữ ON 2. Save thành công (toast/message theo spec) | H |
-| 2 | Setting | Comment required | Lưu bản ghi khi checkbox ON — có comment | Checkbox ON đã Save | 1. Mở màn nhập liệu liên quan 2. Nhập comment hợp lệ 3. Save | Lưu thành công; comment được lưu | H |
+### H — mẫu đầy đủ (copy format này)
 
-### M (4 case) — chạy Jackfruit + Dev; Skip Stg
+#### TC-01 | [Default] Checkbox mới = OFF khi chưa setting | H
 
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 3 | Setting | Comment required | Tắt checkbox và Save | Checkbox đang ON | 1. Tắt checkbox 2. Nhấn Save | 1. Checkbox OFF 2. Save thành công | M |
-| 4 | Setting | Comment required | Lưu khi checkbox ON — thiếu comment | Checkbox ON đã Save | 1. Mở màn nhập liệu 2. Để trống comment 3. Save | Error message bắt buộc comment (đúng text spec); không lưu | M |
-| 5 | Setting | CSV export | Export CSV — cột B = ON | Checkbox ON đã Save | 1. Export CSV 2. Mở file | Cột B = `あり` (hoặc giá trị ON theo spec) | M |
-| 6 | Setting | CSV import | Import cột B = `あり` | Có file CSV hợp lệ | 1. Import file 2. Mở lại Setting | Checkbox = ON | M |
+**Preconditions:** Precondition chung; lý do/tháng **chưa từng** Save checkbox này (`seed.never_configured=true`)
 
-### L (8 case) — chỉ Jackfruit; Skip Dev & Stg
+**Test Steps:**
 
-| No. | Features | Sub Features | Test Case Title | Preconditions | Test Steps | Expected Result | Priority |
-|-----|----------|--------------|-----------------|---------------|------------|-----------------|----------|
-| 7 | Setting | CSV export | Export CSV — cột B = OFF | Checkbox OFF đã Save | 1. Export CSV 2. Mở file | Cột B = `なし` | L |
-| 8 | Setting | CSV import | Import cột B = `なし` | Có file CSV hợp lệ | 1. Import file 2. Mở lại Setting | Checkbox = OFF | L |
-| 9 | Setting | CSV import | Import cột B giá trị invalid | File CSV cột B = `abc` | 1. Import file | Error theo spec; không ghi đè sai | L |
-| 10 | Setting | Permission | User không quyền Setting | Account role thường | 1. Mở URL/màn Setting | Không sửa được checkbox / bị chặn theo spec | L |
-| 11 | Setting | CSV export | Header CSV khớp trạng thái checkbox | Checkbox ON đã Save | 1. Export 2. Kiểm tra header | Header/cột flag khớp ON theo spec | L |
-| 12 | Setting | Comment required | Lưu khi checkbox OFF — bỏ trống comment | Checkbox OFF đã Save | 1. Mở màn nhập liệu 2. Để trống comment 3. Save | Lưu thành công (không bắt buộc comment) | L |
-| 13 | Setting | CSV import | Import file CSV rỗng / thiếu cột B | File thiếu cột cấu hình | 1. Import file | Error hoặc giữ cấu hình cũ theo spec; không crash | L |
-| 14 | Setting | Comment required | Nhập comment rất dài (>5000 ký tự) khi ON | Checkbox ON đã Save | 1. Dán chuỗi >5000 ký tự 2. Save | Không crash; cắt/reject + message nếu spec có | L |
+```text
+[DATA]
+// Kiểm tra default lúc release — chưa từng Save flag
+checkbox.comment_required=OFF
+seed.never_configured=true
 
-**Đếm Priority (mẫu 14 TC):** **H=2 · M=4 · L=8** → **H:M:L = 1:2:4** (khớp [format-config.md](format-config.md) §1).
+[STEPS]
+1. Open screen=AT00XX  // Mở màn Setting AT00XX
+2. Click icon=説明  // Mở popup 説明 của lý do test
+3. Assert checkbox.comment_required  // Xem trạng thái checkbox mới
+
+[EXPECTED]
+1. checkbox.comment_required=OFF  // Default lúc release = OFF (chưa ai bật)
+```
+
+#### TC-02 | Bật checkbox và Save | H
+
+**Preconditions:** Precondition chung; `seed.flag=OFF`
+
+**Test Steps:**
+
+```text
+[DATA]
+// Bật bắt buộc comment rồi Save trên màn Setting
+checkbox.comment_required=ON
+
+[STEPS]
+1. Open screen=AT00XX  // Mở màn Setting AT00XX
+2. Toggle checkbox.comment_required={checkbox.comment_required}  // Bật checkbox "Bắt buộc nhập comment"
+3. Click Save  // Nhấn Save để lưu cấu hình
+```
+
+**Expected Result:**
+
+```text
+[EXPECTED]
+1. checkbox.comment_required=ON  // Checkbox vẫn ON sau khi lưu
+2. Save=success  // Lưu thành công (toast/message theo spec)
+```
+
+#### TC-03 | Lưu bản ghi khi ON — có comment | H
+
+**Preconditions:** flag ON đã Save
+
+**Test Steps:**
+
+```text
+[DATA]
+// Nhập comment hợp lệ rồi Save khi flag ON
+comment=コメントテスト
+
+[STEPS]
+1. Open screen=AT00YY  // Mở màn nhập liệu liên quan
+2. Input comment={comment}  // Nhập comment = コメントテスト
+3. Click Save  // Nhấn Save
+```
+
+**Expected Result:**
+
+```text
+[EXPECTED]
+1. Save=success  // Lưu thành công
+2. comment={comment}  // Comment đã được lưu đúng giá trị đã nhập
+```
+
+### M / L — cùng format (rút gọn trong bảng; khi gen thật vẫn đủ `//`)
+
+| No. | Title | Priority | Ghi chú format |
+|-----|-------|----------|----------------|
+| 3 | Tắt checkbox và Save | M | Steps: Toggle OFF + Save; mỗi bước có `//` |
+| 4 | Lưu khi ON — thiếu comment | M | Clear comment → Save; Expected `Message=\`...\`  // …` |
+| 5 | Export CSV — cột B = ON | M | Export → Open file; assert `csv.col_B=あり` |
+| 6 | Import cột B = `あり` | M | Import file → mở lại Setting; checkbox=ON |
+| 7–14 | (các case L như trước) | L | Giữ `[DATA]`/`[STEPS]`/`[EXPECTED]` + `//` cùng dòng |
+
+**Đếm Priority:** **H=2 · M=4 · L=8** → **1:2:4**.
+
+### Ví dụ ô Sheet đầy đủ (1 TC)
+
+```text
+--- F (Steps) ---
+[DATA]
+// Lưu comment hợp lệ trên màn nhập liệu
+comment=コメントテスト
+
+[STEPS]
+1. Open screen=AT00YY  // Mở màn nhập liệu AT00YY
+2. Input comment={comment}  // Nhập comment = コメントテスト
+3. Click Save  // Nhấn Save
+
+--- J (Expected) ---
+[EXPECTED]
+1. Save=success  // Lưu thành công
+2. comment={comment}  // Comment được lưu đúng
+```
 
 ---
 
@@ -82,20 +169,17 @@ TC ước tính: 14 case (H:M:L = 2:4:8 = 1:2:4)
 
 | Viewpoint / REQ (tóm tắt) | No. TC |
 |---------------------------|--------|
-| Bật checkbox + Save (lõi) | 1 |
-| Enforce comment khi ON (happy) | 2 |
-| Tắt checkbox + Save | 3 |
-| Enforce comment khi ON (thiếu) | 4 |
-| Export / Import ON | 5, 6 |
-| Export OFF / Import `なし` | 7, 8 |
-| Import invalid / file xấu | 9, 13 |
-| Permission / header / OFF bỏ trống / chuỗi dài | 10, 11, 12, 14 |
+| [Default] checkbox OFF lúc release | 1 |
+| Bật checkbox + Save (lõi) | 2 |
+| Enforce comment khi ON (happy) | 3 |
+| Tắt / thiếu comment / CSV / biên / legacy | 4+ |
 
 ---
 
 ## 4. Cách dùng example này
 
-- Mode `viewpoint` / `tc`: bám cấu trúc + **đếm H/M/L ≈ 1:2:4** (mẫu: 2:4:8 trên 14 case).
-- Màn lớn hơn: scale cùng tỉ lệ (vd H≈4 · M≈7–8 · L≈14–16).
-- Không copy nguyên nghiệp vụ vào ticket thật — chỉ lấy **format**.
-- Trước khi xuất Sheet/CSV: [self-check.md](self-check.md) + [format-config.md](format-config.md).
+- Mode `tc`: **bắt buộc** `auto  // diễn giải` cùng dòng cho mọi step và expected.
+- Auto cắt bỏ từ `//`; tester đọc phần sau `//` khi review.
+- Sắp TC **theo màn → H/M/L**; có setting mới → TC **[Default]** trước case bật ON.
+- Không copy nghiệp vụ mẫu vào ticket thật — chỉ lấy **format**.
+- Trước xuất Sheet: [self-check.md](self-check.md) + [tc-automation-format.md](tc-automation-format.md) + [tc-order-and-legacy.md](tc-order-and-legacy.md).

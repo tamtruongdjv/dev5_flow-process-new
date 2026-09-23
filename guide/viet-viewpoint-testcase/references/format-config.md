@@ -99,10 +99,34 @@ Chi tiết điền Sheet: [tc-scenario-sheet.md](tc-scenario-sheet.md) § Header
 | Features | Có |
 | Sub Features | Có (hoặc `-`) |
 | Test Case Title | Có |
-| Preconditions | Có |
-| Test Steps | Có — `1. 2. 3.` |
-| Expected Result | Có |
+| Preconditions | Có — trạng thái trước chạy (ngắn) |
+| Test Steps | Có — **`[DATA]` + `[STEPS]`** (xem dưới) |
+| Expected Result | Có — **`[EXPECTED]`** assertion |
 | Priority | Có — chỉ **H / M / L** (khớp dropdown sheet) |
+
+### Format ô Test Steps / Expected (auto + review)
+
+Không thêm cột Sheet — nhét vào F / J theo [tc-automation-format.md](tc-automation-format.md):
+
+```text
+[DATA]
+field=value
+...
+
+[STEPS]
+1. Verb Target={key_or_literal}  // Diễn giải bằng lời cho tester
+2. ...
+```
+
+```text
+[EXPECTED]
+1. Submit=blocked  // Hệ thống chặn gửi
+2. Message=`exact text from spec`  // Đúng message lỗi theo spec
+```
+
+- Mỗi step/assert = **1 dòng** (`auto  // diễn giải`) — bắt buộc.
+- Flat CSV: giữ `key=value` và `//`; nối bằng ` / `.
+- Import / Sheet: multiline trong ô (Alt+Enter).
 
 Viewpoint:
 
@@ -144,8 +168,8 @@ Chi tiết merge/Creator/Skip + **header C1–C4**: [tc-scenario-sheet.md](tc-sc
 | **C3** | Creator People chip (cùng `{{creator_*}}`) |
 | **C4** | Màn cần test — cùng format nhiều mã → `{{screen_c4}}` (không có → `-`) |
 | A–E (từ hàng 10) | No., Features, Sub Features, Title, Preconditions |
-| F–I | Test Steps (merge; ghi ô F) |
-| J–M | Expected (merge; ghi ô J) |
+| F–I | Test Steps (merge; ghi ô F) — **đầu ô = `[DATA]`**, tiếp theo `[STEPS]` |
+| J–M | Expected (merge; ghi ô J) — khối `[EXPECTED]` |
 | N | Priority H / M / L |
 | O | Creator — People chip từng dòng TC |
 | T | Dev Skip (công thức theo N) |
