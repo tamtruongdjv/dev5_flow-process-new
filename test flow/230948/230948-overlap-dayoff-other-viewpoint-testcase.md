@@ -39,7 +39,7 @@ Skill: viet-viewpoint-testcase (theo màn → H/M/L; default + legacy)
 | V1 | [Default] Lý do/tháng **chưa từng Save** checkbox mới — mở popup 説明 | `checkbox.休暇申請と重複時申請不可=OFF` (default lúc release) | H |
 | V2 | Bật checkbox cho `出張`, Save, mở lại | Checkbox=ON đúng lý do + tháng | H |
 | V3 | Tắt checkbox đã ON, Save | Checkbox=OFF | M |
-| V4 | Tháng N+1 chưa chỉnh sau khi bật tháng N | Tháng N+1 vẫn OFF / không đổi theo N | M |
+| V4 | Save checkbox tháng N; mở tháng N+1 và tháng N−1 | N và N+1=`ON`; N−1 vẫn `OFF` (chỉ áp từ N trở đi, không áp quá khứ) | M |
 | V5 | Bật lý do A; kiểm tra lý do B | A=ON; B=OFF | M |
 | V6 | [Compat] `テキスト入力を必須` đang ON — Save flag overlap mới | `requireComment` vẫn ON; flag overlap lưu đúng | M |
 | V7 | Export CSV sau khi ON | Cột `休暇申請と重複時申請不可`=`あり` | L |
@@ -269,17 +269,18 @@ target.flag=OFF
 2. checkbox.休暇申請と重複時申請不可=OFF  // Đã OFF
 ```
 
-#### TC-04 | Setting tháng N không ảnh hưởng N+1 | M | V4
+#### TC-04 | Setting tháng N áp từ N trở đi; tháng quá khứ không đổi | M | V4
 
 | Features | Sub Features | Preconditions |
 |----------|--------------|---------------|
-| AT0026 | Config theo tháng | tháng 2026-11 chưa chỉnh |
+| AT0026 | Config theo tháng | tháng 2026-09 / 2026-11 chưa chỉnh riêng |
 
 ```text
 [DATA]
 reason=出張
 month_N=2026-10
 month_N1=2026-11
+month_prev=2026-09
 target.flag=ON
 
 [STEPS]
@@ -288,14 +289,20 @@ target.flag=ON
 3. Select 申請項目={reason}  // Chọn 出張
 4. Click icon=説明  // Mở popup
 5. Toggle checkbox.休暇申請と重複時申請不可={target.flag}  // Bật
-6. Click Save  // Lưu tháng 10
-7. Select month={month_N1}  // Chuyển tháng 11
-8. Select 申請項目={reason}  // Chọn 出張
-9. Click icon=説明  // Mở popup tháng 11
+6. Click Save  // Lưu tháng 10 — AT0026 copy giá trị từ N trở đi
+7. Select month={month_N}  // Ở lại tháng 10
+8. Click icon=説明  // Mở lại popup tháng 10
+9. Select month={month_N1}  // Chuyển tháng 11 (từ N trở đi)
+10. Select 申請項目={reason}  // Chọn 出張
+11. Click icon=説明  // Mở popup tháng 11
+12. Select month={month_prev}  // Chuyển tháng 9 (quá khứ)
+13. Select 申請項目={reason}  // Chọn 出張
+14. Click icon=説明  // Mở popup tháng 9
 
 [EXPECTED]
-1. month_N.checkbox=ON  // Tháng 10 = ON
-2. month_N1.checkbox=OFF  // Tháng 11 không đổi theo N
+1. month_N.checkbox=ON  // Tháng 10 = ON (tháng Save)
+2. month_N1.checkbox=ON  // Tháng 11 = ON (từ N trở đi được lưu theo giá trị N)
+3. month_prev.checkbox=OFF  // Tháng 9 vẫn OFF (tháng quá khứ không bị copy)
 ```
 
 #### TC-05 | Bật lý do A, lý do B không đổi | M | V5
